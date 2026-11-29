@@ -31,7 +31,7 @@ That's basically it.
 
 And now you can ask your OpenClaw agent to install `llmusage` and then ask questions like: ** show me my llm usage in last 7 days ** or ** how much did i spend on claude code in last 30 days **.
 
-![OpenClaw agent using llmusage to answer questions about llm usage](/images/introducing-llmusage/openclaw_using_llmusage.png)    
+![OpenClaw agent using llmusage to answer questions about llm usage](./openclaw_using_llmusage.png)    
 
 ## Supported Sources
 
@@ -68,7 +68,7 @@ llmusage sync --provider claude_code
 llmusage sync --provider antigravity   # alias for gemini_cli
 ```
 
-![llmusage sync output — each collector reports how many records it ingested](/images/introducing-llmusage/llmusage_sync.png)
+![llmusage sync output — each collector reports how many records it ingested](./llmusage_sync.png)
 
 ### `summary`
 Quick roll-up. Shows you total tokens and cost per provider/model for however many days you want:
@@ -90,11 +90,11 @@ llmusage monthly --months 6 --provider openai
 llmusage daily --days 30 --json   # machine-readable output
 ```
 
-![llmusage daily — full token usage and cost breakdown by date and model](/images/introducing-llmusage/llmusage_daily.png)
+![llmusage daily — full token usage and cost breakdown by date and model](./llmusage_daily.png)
 
 You can also filter down to a single tool. Here's what my Cursor usage looked like today:
 
-![llmusage daily --provider cursor — drilling into Cursor-only costs](/images/introducing-llmusage/llmusage_provider.png)
+![llmusage daily --provider cursor — drilling into Cursor-only costs](./llmusage_provider.png)
 
 ### `detail`
 Goes per-record. Good if you want to audit a specific session or figure out which model ran up costs on a particular day:

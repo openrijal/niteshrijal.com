@@ -57,21 +57,21 @@ Here is what they proposed:
 *   **Product Studio**: A darker variation emphasizing an Emerald theme.
 *   **Review Flow**: A high-contrast option with Rose accents.
 
-![Antigravity Design](/images/ai-design-process-over-output/antigravity.png)
+![Antigravity Design](./antigravity.png)
 
 ### 2. OpenCode (Big-Pickle)
 *   **Tunnel**: Deep focus, minimal chrome, heavily inspired by Linear and Raycast.
 *   **Workshop**: A warm, collaborative, and inviting theme inspired by Notion and Basecamp.
 *   **Pipeline**: A workflow-forward, structured style inspired by GitHub Projects.
 
-![OpenCode Design](/images/ai-design-process-over-output/opencode.png)
+![OpenCode Design](./opencode.png)
 
 ### 3. Codex (GPT-5.5)
 *   **Command Center**: A futuristic dashboard look.
 *   **Spec Studio**: A content-focused typography layout.
 *   **Delivery Graph**: A heavily structured layout aimed at status tracking.
 
-![Codex Design](/images/ai-design-process-over-output/codex.png)
+![Codex Design](./codex.png)
 
 While the conceptual themes for Antigravity, OpenCode and Codex sounded great on paper, experiencing them was frustrating because they were bound to the exact same layout. It was a paint job, not a design exploration.
 
@@ -85,7 +85,7 @@ Claude did exactly what I hoped a smart assistant would do. Instead of immediate
 
 First, it analyzed the structure and intent. Then, it generated **three completely distinct designs**. These weren't just color swaps-they had different layouts, different component placements, and unique styling for each persona. 
 
-![Claude Design](/images/ai-design-process-over-output/claude.png)
+![Claude Design](./claude.png)
 
 But the real magic was the delivery. Claude didn't touch a single line of my local codebase. Instead:
 - It explained the UX thoughts behind each of the three layouts.

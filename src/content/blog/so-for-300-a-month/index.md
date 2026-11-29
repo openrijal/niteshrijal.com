@@ -55,21 +55,21 @@ Open the page if you want the current figure. These were the public pages as of 
 - Claude and Claude Code: [Claude pricing](https://claude.com/pricing)
 - Perplexity: [Perplexity pricing](https://www.perplexity.ai/hub/pricing)
 
-![X Premium pricing](/images/so-for-300-a-month/x-premium.png)
+![X Premium pricing](./x-premium.png)
 
-![xAI Grok pricing](/images/so-for-300-a-month/super-grok.png)
+![xAI Grok pricing](./super-grok.png)
 
-![Cursor pricing](/images/so-for-300-a-month/cursor.png)
+![Cursor pricing](./cursor.png)
 
-![Google AI subscriptions](/images/so-for-300-a-month/gemini.png)
+![Google AI subscriptions](./gemini.png)
 
-![Antigravity pricing](/images/so-for-300-a-month/antigravity.png)
+![Antigravity pricing](./antigravity.png)
 
-![Claude pricing](/images/so-for-300-a-month/claude.png)
+![Claude pricing](./claude.png)
 
-![ChatGPT pricing](/images/so-for-300-a-month/chatgpt.png)
+![ChatGPT pricing](./chatgpt.png)
 
-![Perplexity pricing](/images/so-for-300-a-month/perplexity.png)
+![Perplexity pricing](./perplexity.png)
 
 ## What I actually want from a stack
 

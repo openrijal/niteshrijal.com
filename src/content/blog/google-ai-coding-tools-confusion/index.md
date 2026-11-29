@@ -24,7 +24,7 @@ It's designed to help with:
 
 The CLI approach makes sense for developers who live in the terminal, offering a lightweight way to access Gemini's capabilities without switching contexts. It's particularly useful for quick one-off tasks or integrating AI assistance into existing shell workflows.
 
-![image](/images/google_ai_coding/gemini_cli.png)
+![image](./gemini_cli.png)
 
 ### Jules: The Coding Agent
 
@@ -36,7 +36,7 @@ Jules represents Google's entry into the AI coding agent space, calling itself a
 
 Jules seems positioned as the "smart coding companion" that can handle more complex, multi-step coding tasks that require understanding context across multiple files and systems.
 
-![image](/images/google_ai_coding/jules.png)
+![image](./jules.png)
 
 ### Firebase Studio: The Cloud IDE
 
@@ -48,7 +48,7 @@ Firebase Studio (formerly Project IDX) takes a completely different approach by 
 - AI-powered code completion and assistance
 - Templates for various frameworks and languages
 
-![image](/images/google_ai_coding/firebase_studio.png)
+![image](./firebase_studio.png)
 
 ## The Confusion Matrix
 

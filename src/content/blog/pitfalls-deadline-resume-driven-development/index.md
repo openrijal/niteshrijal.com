@@ -16,7 +16,7 @@ Let me tell you about these patterns, why I think they're problematic, and how t
 
 Before we get into the specific patterns, let me share a fact: every software project lives in this weird triangle where you have time, quality, and cost. The thing is, you can only really nail two of these at once—the third one is going to suffer.
 
-![Triple Constraint Triangle](/images/development_methodologies/triple_constraint.jpg)
+![Triple Constraint Triangle](./triple_constraint.jpg)
 *Source: [Wikipedia](https://en.wikipedia.org/wiki/Project_management_triangle)*
 
 Understanding this constraint is crucial because different development approaches prioritize different dimensions, often with unintended consequences.
