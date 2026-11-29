@@ -1,0 +1,179 @@
+---
+import ArrowCard from "@components/ArrowCard"
+import { cn } from "@lib/utils"
+import type { CollectionEntry } from "astro:content"
+
+type Props = {
+  tags: string[]
+  data: CollectionEntry<"blog">[]
+}
+
+const { data, tags } = Astro.props
+
+// Unique years and months from the data (most recent first), matching the
+// options the previous Solid island produced.
+const years = [...new Set(data.map((post) => String(post.data.date.getFullYear())))].sort((a, b) => b.localeCompare(a))
+const months = [...new Set(data.map((post) => `${post.data.date.getFullYear()}-${String(post.data.date.getMonth() + 1).padStart(2, "0")}`))].sort((a, b) => b.localeCompare(a))
+
+function formatMonthOption(monthStr: string) {
+  const [year, month] = monthStr.split("-")
+  const date = new Date(Number(year), Number(month) - 1)
+  return date.toLocaleDateString("en-US", { year: "numeric", month: "long" })
+}
+---
+
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+  <div class="col-span-3 sm:col-span-1">
+    <div class="sticky top-24">
+      <div class="flex items-center justify-between mb-4">
+        <div class="text-sm font-semibold uppercase text-black dark:text-white">Filter</div>
+        <button
+          id="clear-filters"
+          class="hidden text-xs text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white transition-colors duration-300 ease-in-out"
+        >
+          Clear All
+        </button>
+      </div>
+
+      <!-- Date Filters -->
+      <div class="mb-6">
+        <div class="text-xs font-semibold uppercase mb-2 text-black/75 dark:text-white/75">By Date</div>
+
+        <!-- Year Filter -->
+        <div class="mb-3">
+          <select
+            id="year-filter"
+            class="w-full px-2 py-1.5 text-sm rounded border border-black/15 dark:border-white/20 bg-white dark:bg-black/50 text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-black/20 dark:focus:ring-white/20"
+          >
+            <option value="">All Years</option>
+            {years.map((year) => <option value={year}>{year}</option>)}
+          </select>
+        </div>
+
+        <!-- Month Filter -->
+        <div class="mb-3">
+          <select
+            id="month-filter"
+            class="w-full px-2 py-1.5 text-sm rounded border border-black/15 dark:border-white/20 bg-white dark:bg-black/50 text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-black/20 dark:focus:ring-white/20"
+          >
+            <option value="">All Months</option>
+            {months.map((month) => <option value={month}>{formatMonthOption(month)}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <!-- Tag Filters -->
+      <div>
+        <div class="text-xs font-semibold uppercase mb-2 text-black/75 dark:text-white/75">By Tags</div>
+        <ul class="flex flex-wrap sm:flex-col gap-1.5">
+          {tags.map((tag) => (
+            <li>
+              <button
+                data-tag={tag.toLowerCase()}
+                class={cn(
+                  "blog-tag w-full px-2 py-1 rounded",
+                  "whitespace-nowrap overflow-hidden overflow-ellipsis",
+                  "flex gap-2 items-center",
+                  "bg-black/5 dark:bg-white/10",
+                  "hover:bg-black/10 hover:dark:bg-white/15",
+                  "transition-colors duration-300 ease-in-out",
+                )}
+              >
+                <svg class="blog-tag-icon size-5 fill-black/50 dark:fill-white/50 transition-colors duration-300 ease-in-out">
+                  <use href="/ui.svg#square" class="blog-tag-unchecked block"></use>
+                  <use href="/ui.svg#square-check" class="blog-tag-checked hidden"></use>
+                </svg>
+                {tag}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="col-span-3 sm:col-span-2">
+    <div class="flex flex-col">
+      <div id="post-count" class="text-sm uppercase mb-2">
+        SHOWING {data.length} OF {data.length} POSTS
+      </div>
+      <ul class="flex flex-col gap-3">
+        {data.map((post) => (
+          <li
+            class="blog-post"
+            data-tags={post.data.tags.map((tag) => tag.toLowerCase()).join(",")}
+            data-year={post.data.date.getFullYear()}
+            data-month={`${post.data.date.getFullYear()}-${String(post.data.date.getMonth() + 1).padStart(2, "0")}`}
+          >
+            <ArrowCard entry={post} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  // Client-side filtering for the blog index. The list is fully
+  // server-rendered; this only toggles visibility. No framework needed.
+  ;(() => {
+    const tagButtons = [...document.querySelectorAll(".blog-tag")]
+    const yearSelect = document.getElementById("year-filter")
+    const monthSelect = document.getElementById("month-filter")
+    const clearButton = document.getElementById("clear-filters")
+    const posts = [...document.querySelectorAll(".blog-post")]
+    const counter = document.getElementById("post-count")
+    const total = posts.length
+    if (!tagButtons.length || !yearSelect || !monthSelect || !clearButton || !counter) return
+
+    const selected = new Set()
+
+    function syncTagButton(button) {
+      const active = selected.has(button.dataset.tag)
+      button.classList.toggle("text-black", active)
+      button.classList.toggle("dark:text-white", active)
+      const icon = button.querySelector(".blog-tag-icon")
+      icon.classList.toggle("fill-black", active)
+      icon.classList.toggle("dark:fill-white", active)
+      button.querySelector(".blog-tag-unchecked").classList.toggle("block", !active)
+      button.querySelector(".blog-tag-unchecked").classList.toggle("hidden", active)
+      button.querySelector(".blog-tag-checked").classList.toggle("block", active)
+      button.querySelector(".blog-tag-checked").classList.toggle("hidden", !active)
+    }
+
+    function apply() {
+      const year = yearSelect.value
+      const month = monthSelect.value
+      let visible = 0
+      for (const post of posts) {
+        const tags = post.dataset.tags.split(",").filter(Boolean)
+        const show =
+          [...selected].every((tag) => tags.includes(tag)) &&
+          (!year || post.dataset.year === year) &&
+          (!month || post.dataset.month === month)
+        post.style.display = show ? "" : "none"
+        if (show) visible++
+      }
+      counter.textContent = `SHOWING ${visible} OF ${total} POSTS`
+      const hasFilters = selected.size > 0 || year || month
+      clearButton.classList.toggle("hidden", !hasFilters)
+    }
+
+    for (const button of tagButtons) {
+      button.addEventListener("click", () => {
+        const tag = button.dataset.tag
+        selected.has(tag) ? selected.delete(tag) : selected.add(tag)
+        syncTagButton(button)
+        apply()
+      })
+    }
+    yearSelect.addEventListener("change", apply)
+    monthSelect.addEventListener("change", apply)
+    clearButton.addEventListener("click", () => {
+      selected.clear()
+      for (const button of tagButtons) syncTagButton(button)
+      yearSelect.value = ""
+      monthSelect.value = ""
+      apply()
+    })
+  })()
+</script>
