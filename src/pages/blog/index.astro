@@ -3,7 +3,7 @@ import { getCollection } from "astro:content"
 import PageLayout from "@layouts/PageLayout.astro"
 import TopLayout from "@layouts/TopLayout.astro"
 import BottomLayout from "@layouts/BottomLayout.astro"
-import Blog from "@components/Blog"
+import Blog from "@components/Blog.astro"
 import { BLOG } from "@consts"
 
 const posts = (await getCollection("blog"))
@@ -22,7 +22,7 @@ const tags = [...new Set(posts.flatMap(post => post.data.tags))]
   </TopLayout>
   <BottomLayout>
     <div class="animate">
-      <Blog client:load tags={tags} data={posts} />
+      <Blog tags={tags} data={posts} />
     </div>
   </BottomLayout>
 </PageLayout>
