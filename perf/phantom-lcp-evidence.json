@@ -1,0 +1,22 @@
+{
+  "description": "Evidence that 'phantom' LCP reports are a measurement-stack artifact, not a real paint. Captured 2026-11-28 with lighthouse@13.6.0 --save-assets against the base build at http://localhost:4321/ (home page).",
+  "flaky_run": {
+    "reportedLCP_ms": 3903,
+    "reportedFCP_ms": 902,
+    "lighthouse_breakdown_subparts": {
+      "timeToFirstByte_ms": 3.0,
+      "elementRenderDelay_ms": 43.5
+    },
+    "trace": {
+      "largestContentfulPaintCandidates": [
+        { "t_after_navigationStart_ms": 47, "size_px2": 3401, "node": "DIV (header logo text, 179x24)" }
+      ],
+      "traceEnd_ms_after_navigationStart": 2358,
+      "events_near_reported_lcp_time": "none - no trace events exist within 800 ms of the reported 3.9 s LCP",
+      "slowest_network_request_ms": 5,
+      "note": "The reported LCP (3.90 s) is later than the trace end (2.36 s); no paint, request, or task occurs near it."
+    }
+  },
+  "clean_run_same_build": { "reportedLCP_ms": 900, "reportedFCP_ms": 900 },
+  "emoji_test": "Removing the emoji from the header text did not remove the flake (run 3 of 6 still reported 3.90 s), ruling out a font/emoji swap repaint."
+}
