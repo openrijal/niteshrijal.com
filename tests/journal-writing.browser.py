@@ -41,6 +41,15 @@ class Writing(unittest.TestCase):
         self.assertEqual(links.evaluate_all("nodes => nodes.map(a => a.pathname)"), expected)
 
     # @spec WRITING-002
+    def test_tapping_the_search_icon_focuses_the_input(self):
+        page = self.visit("/blog/", viewport={"width": 390, "height": 844}, has_touch=True)
+        icon = page.get_by_role("search", name="Find articles").locator("svg").bounding_box()
+        page.touchscreen.tap(icon["x"] + icon["width"] / 2, icon["y"] + icon["height"] / 2)
+        search = page.get_by_role("searchbox")
+        expect(search).to_be_focused()
+        self.assertGreaterEqual(search.bounding_box()["height"], 44)
+
+    # @spec WRITING-002
     def test_keyboard_search_and_back(self):
         page = self.visit("/blog/", reduced_motion="reduce")
         posts = page.get_by_role("region", name="Blog posts")
