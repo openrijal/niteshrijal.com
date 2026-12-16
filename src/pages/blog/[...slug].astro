@@ -5,29 +5,33 @@ import ArticleBody from "@components/blog/ArticleBody.astro"
 import PublishingFlow from "@components/blog/PublishingFlow.astro"
 import RelatedPosts from "@components/blog/RelatedPosts.astro"
 import { birthday, publishedPosts, type Post } from "@lib/journalPosts"
+import { projectIndex } from "@lib/journalProjects"
+import { familyPosts } from "@lib/projectCatalogue"
 import { formatDate } from "@lib/utils"
 import { SITE } from "@consts"
 
 // @spec WRITING-004
 // @spec WRITING-006
 export async function getStaticPaths() {
-  const posts = await publishedPosts()
-  return posts.map((post) => ({ params: { slug: post.id }, props: { post, posts } }))
+  const [posts, projects] = await Promise.all([publishedPosts(), projectIndex()])
+  const projectLinks = new Map(projects.map(({ id, href }) => [id, href]))
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post, posts, projectLinks } }))
 }
 
 interface Props {
   post: Post
   posts: Post[]
+  projectLinks: ReadonlyMap<string, string>
 }
 
-const { post, posts } = Astro.props
+const { post, posts, projectLinks } = Astro.props
 const { Content, headings } = await render(post.entry)
 const primary = headings.filter(({ depth }) => depth === 2)
 const sections = primary.length <= 3 && headings.filter(({ depth }) => depth === 3).length > 2
   ? headings.filter(({ depth }) => depth === 2 || depth === 3)
   : primary
 const minutes = Math.max(1, Math.round((post.entry.body?.split(/\s+/).length ?? 0) / 220))
-const workflow = post.id === "balakatha-multi-agent-workflows" || post.id === "cloudflare-adlc-balakatha-workflow-factory"
+const workflow = post.href === familyPosts.narration || post.href === familyPosts.factory
 ---
 
 <PageLayout title={post.title} description={post.summary} image={post.image} article>
@@ -59,7 +63,7 @@ const workflow = post.id === "balakatha-multi-agent-workflows" || post.id === "c
       )}
       <ArticleBody><Content /></ArticleBody>
       {workflow && <PublishingFlow />}
-      <RelatedPosts post={post} posts={posts} />
+      <RelatedPosts {post} {posts} {projectLinks} />
     </article>
   </div>
 </PageLayout>

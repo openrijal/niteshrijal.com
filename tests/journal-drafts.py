@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MOON = "blog/why-my-birthday-is-my-own-personal-floating-holiday"
 FAMILY = "projects/parents-in-tech"
+CLI = "projects/llmusage"
 NEW = "blog/journal-fixture"
 HIDDEN = "unpublished-journal-fixture"
 
@@ -26,7 +27,7 @@ def fixture(root):
             (root / "node_modules" / dep.name).symlink_to(dep)
 
     content = root / "src/content"
-    for slug in (MOON, FAMILY):
+    for slug in (MOON, FAMILY, CLI):
         path = content / slug / "index.md"
         frontmatter, body = path.read_text().split("\n---", 1)
         frontmatter = re.sub(r"(?m)^draft:.*$", "", frontmatter)
@@ -42,7 +43,7 @@ def fixture(root):
         "A new article with **a searchable passage**.\n")
 
 
-# @spec JRN-001 JRN-003 JRN-004 JRN-008
+# @spec JRN-001 JRN-003 JRN-004 JRN-008 WRITING-004
 class Publication(unittest.TestCase):
     def test_withdrawn_features_drafts_and_new_writing(self):
         with tempfile.TemporaryDirectory(prefix="journal-fixture-") as tmp:
@@ -52,7 +53,7 @@ class Publication(unittest.TestCase):
             dist = root / "dist"
             files = {str(p.relative_to(dist)): p.read_text() for p in dist.rglob("*")
                      if p.suffix in (".html", ".xml", ".json", ".js")}
-            for token in (HIDDEN, f"/{MOON}/", f"/{FAMILY}/"):
+            for token in (HIDDEN, f"/{MOON}/", f"/{FAMILY}/", f"/{CLI}/"):
                 with self.subTest(hidden=token):
                     self.assertEqual([p for p, data in files.items() if token in data or token in "/" + p], [])
             for name in ("index.html", "blog/index.html", "search/index.html", "sitemap.xml", "rss.xml", "blog-index.json"):
