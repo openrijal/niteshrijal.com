@@ -41,6 +41,41 @@ class ProjectJourneys(unittest.TestCase):
         return page
 
     # @spec specs/journal-projects.md#featured-projects
+    def test_blocked_module_retains_native_art_and_navigation(self):
+        for block in ("module", "inline"):
+            with self.subTest(block=block):
+                page = self.browser.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+                self.addCleanup(page.close)
+
+                def restrict_scripts(route):
+                    response = route.fetch()
+                    if block == "inline":
+                        headers = {**response.headers, "content-security-policy": "script-src 'self'"}
+                        route.fulfill(response=response, headers=headers)
+                    else:
+                        # Simulate a browser that runs classic scripts but ignores modules.
+                        html = response.text().replace('type="module"', 'type="application/inert"')
+                        route.fulfill(response=response, body=html)
+
+                page.route(BASE + HOME, restrict_scripts)
+                page.goto(BASE + HOME)
+                strip = page.locator(".slides")
+                self.assertTrue(page.evaluate("matchMedia('(scripting: enabled)').matches"))
+                expect(page.locator(".controls")).to_be_hidden()
+                strip.locator("a").first.focus()
+                for project in ("specpasa", "cravecheck", "33koti"):
+                    slide = strip.locator(f'[data-project="{project}"]')
+                    for _ in range(strip.locator("a").count()):
+                        page.keyboard.press("Tab")
+                        if slide.locator("a:focus").count():
+                            break
+                    expect(slide.locator("a:focus")).to_have_count(1)
+                    expect(slide.locator("img:visible").first).to_be_in_viewport(timeout=2000)
+                    for image in slide.locator("img:visible").all():
+                        expect_decoded(image)
+                page.close()
+
+    # @spec specs/journal-projects.md#featured-projects
     def test_only_active_art_downloads(self):
         for scheme in ("light", "dark"):
             with self.subTest(scheme=scheme):
