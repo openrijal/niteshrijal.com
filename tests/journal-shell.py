@@ -157,6 +157,16 @@ class Shell(Journal):
 
 
 class Search(Journal):
+    # @spec JRN-002 JRN-004
+    def test_search_bar_accepts_taps_across_the_field_and_icon(self):
+        page = self.visit("/search/", width=390, has_touch=True)
+        field = page.get_by_role("searchbox")
+        self.assertGreaterEqual(field.bounding_box()["height"], 40)
+        page.get_by_role("heading", name="Search", exact=True).tap()
+        expect(field).not_to_be_focused()
+        page.locator("#site-search svg").tap()
+        expect(field).to_be_focused()
+
     # @spec JRN-004
     def test_static_directory(self):
         page = self.visit("/search/", java_script_enabled=False)
@@ -260,6 +270,37 @@ class Search(Journal):
 
 
 class Integration(Journal):
+    # @spec JRN-002 JRN-003 JRN-005
+    def test_no_script_menu_and_carousel_keyboard_focus(self):
+        page = self.visit(width=390, java_script_enabled=False, has_touch=True)
+        page.locator('header nav a[href="/projects/"]').tap()
+        views = page.get_by_role("navigation", name="Project views")
+        views.get_by_role("link", name=re.compile(r"^All \d+$")).tap()
+        expect(page).to_have_url(BASE + "/projects/?view=all#catalogue")
+        expect(page.get_by_role("region", name="Project catalogue")).to_be_in_viewport()
+        page.locator('header nav a[href="/"]').tap()
+        carousel = page.get_by_role("region", name="Featured projects")
+        target = carousel.get_by_role("link", name=re.compile("Inside SpecPasa"))
+        carousel.get_by_role("link").first.focus()
+        for _ in range(carousel.get_by_role("link").count()):
+            if target.evaluate("a => a === document.activeElement"):
+                break
+            page.keyboard.press("Tab")
+        expect(target).to_be_focused()
+        expect(target).to_be_in_viewport(ratio=0.99)
+        self.assertTrue(target.evaluate("""link => {
+            const css = getComputedStyle(link)
+            const reach = parseFloat(css.outlineOffset) + parseFloat(css.outlineWidth)
+            const frame = link.closest(".slides").getBoundingClientRect()
+            const box = link.getBoundingClientRect()
+            return css.outlineStyle !== "none" && box.left - reach >= frame.left - 1 &&
+                box.bottom + reach <= frame.bottom + 1
+        }"""), "Focus ring clipped inside the native carousel")
+        target.press("Enter")
+        expect(page).to_have_url(BASE + "/projects/specpasa/")
+        page.locator("main [data-journal-back]").tap()
+        expect(page).to_have_url(BASE + "/projects/")
+
     # @spec JRN-003 JRN-005 JRN-006
     def test_home_journeys(self):
         page = self.visit(width=390, has_touch=True)

@@ -31,7 +31,7 @@ const products = projects.filter(({ id }) => id === "cravecheck" || id === "33ko
 ---
 
 <section class="selected-group">
-  <ProjectHeading title="For families" action={parents && { label: parents.title, href: parents.href }} />
+  <ProjectHeading first title="For families" action={parents && { label: parents.title, href: parents.href }} />
   <div class="families">
     {families.map(({ id, copy }) => {
       const project = projects.find(item => item.id === id)
@@ -105,6 +105,8 @@ const products = projects.filter(({ id }) => id === "cravecheck" || id === "33ko
 <style>
   .selected-group { border-top: 1px solid var(--rule); padding-block: 28px; }
   .selected-group:first-child { padding-top: 22px; }
+  @media (min-width: 920px) { .selected-group:first-child { padding-top: 24px; } }
+  @media (max-width: 520px) { .selected-group:first-child { padding-top: 15px; } }
   .families { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2.7vw, 33px); }
   .family, .family > div, .product { display: flex; flex-direction: column; align-items: flex-start; }
   .family > div { flex: 1; }

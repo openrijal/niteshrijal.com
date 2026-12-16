@@ -38,7 +38,7 @@ const slides = features.flatMap(({ id, category, copy, detail }) => {
 })
 ---
 
-<ProjectHeading title="What I’m building" action={{ label: "View projects", href: "/projects/" }} />
+<ProjectHeading first title="What I’m building" action={{ label: "View projects", href: "/projects/" }} />
 <section aria-label="Featured projects" aria-roledescription="carousel" data-project-carousel>
   <div class="slides">
     {slides.map(({ project, category, copy, actions }, index) => (
@@ -168,6 +168,8 @@ const slides = features.flatMap(({ id, category, copy, detail }) => {
     scroll-snap-align: start;
   }
   .slides.ready { overflow: visible; touch-action: pan-y pinch-zoom; isolation: isolate; }
+  .slides:not(.ready) :global(a:focus-visible) { outline-offset: -4px; }
+  .slides:not(.ready) :global(a.primary:focus-visible) { outline-color: var(--base); }
   .ready .slide { grid-area: 1 / 1; }
   .slide[aria-hidden="true"] { visibility: hidden; pointer-events: none; }
   .slide[aria-hidden="true"] :global(img) { display: none; }
@@ -270,7 +272,7 @@ const slides = features.flatMap(({ id, category, copy, detail }) => {
     .description { align-self: start; }
     h3 { margin: 4px 0 8px; font-size: 31px; }
     p { font-size: 16px; line-height: 1.37; }
-    .actions { column-gap: 13px; margin-top: 12px; }
+    .actions { column-gap: 13px; }
   }
   @media (max-width: 370px) {
     .pickers { gap: 5px; }
