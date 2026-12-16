@@ -14,4 +14,4 @@ Run `"${WORKFLOW_BROWSER_PYTHON:-python3}" tests/journal-shell.py Search -v`. Th
 
 ## Gotchas
 
-An unavailable article index keeps title and tag search available. Retry must restore text results. A slow response must respect edits and Clear.
+An unavailable or incomplete article index keeps title and tag search available. Check Retry on Blog and Search. A slow response must respect edits, Clear and a new focus choice. Use the same query on both pages, scroll to a result and check that the labelled Back link restores the chosen result, even if a project action points to the same article.

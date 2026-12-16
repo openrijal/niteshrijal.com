@@ -7,7 +7,7 @@ description: Build and verify the PLANET-N Astro site, including real browser jo
 
 ## Launch
 
-Use the Node version in `.node-version`, the pnpm version in `package.json` and Python with Playwright and Chromium installed. Set `WORKFLOW_BROWSER_PYTHON` to the Python executable if different from `python3`. The site needs no accounts or seed data.
+Use the Node version in `.node-version`, the pnpm version in `package.json` and Python with Playwright and Chromium installed. Set `WORKFLOW_BROWSER_PYTHON` to the Python executable if different from `python3`. Firefox and WebKit support additional project journeys. The site needs no accounts or seed data.
 
 Run from the checkout root. Reserve an unused loopback port per checkout. Stop if the port belongs to another process. If using another port, change both the preview argument and `JOURNAL_URL`.
 
@@ -25,18 +25,24 @@ Run `pnpm astro preview status` and check the reported port. Confirm that the ru
 
 ```sh
 curl -fsS "$JOURNAL_URL/" | cmp - dist/index.html
+curl -fsS "$JOURNAL_URL/blog-index.json" | cmp - dist/blog-index.json
 curl -fsS "$JOURNAL_URL/search/" | grep -q 'id="site-query"'
 ```
 
 ## Drive
 
-Use the [feature map](features/README.md) and run the checks for the affected features. The browser tests create isolated contexts. Omit the class name to run all journeys.
+Use the [feature map](features/README.md) to select checks or run the full suite below. The draft test rebuilds a temporary copy with withdrawn entries and a new MDX post. Browser tests create isolated contexts.
 
 ```sh
-node --test tests/journal-search.test.mjs
+node --test tests/journal-*.test.mjs
 python3 tests/journal-routes.py -v
+python3 tests/journal-drafts.py -v
 "${WORKFLOW_BROWSER_PYTHON:-python3}" tests/journal-shell.py -v
+JOURNAL_BASE_URL="$JOURNAL_URL" "${WORKFLOW_BROWSER_PYTHON:-python3}" tests/journal-projects.browser.py -v
+"${WORKFLOW_BROWSER_PYTHON:-python3}" tests/journal-writing.browser.py "$JOURNAL_URL" -v
 ```
+
+Repeat the Projects command with `JOURNAL_BROWSER=firefox` and `JOURNAL_BROWSER=webkit` when available. The swipe test uses the Chromium touch protocol and skips on the other two engines.
 
 ## Evidence
 

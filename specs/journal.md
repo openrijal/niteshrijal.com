@@ -25,7 +25,9 @@ Astro builds real documents from the existing collections. Collection IDs determ
 
 Home composes FeaturedProjects, HomeWriting and Community once, in that order. The shell provides spacing and separators. Feature components own their markup, controls and styles. ParentUpdates also appears on the three relevant articles. Existing project records and typed external links supply the catalogue without inventing dates. RSS continues to use dated, published entries. The sitemap lists canonical internal pages, including legal, Career and My story, and omits the old redirect.
 
-The projectIndex and postIndex functions expose public rows with an id, title, summary, tags, href and group. Posts add body text. The search page renders links and summaries at build time. Blog and Search share one public article index. Only a search needs the full text. The current query in the URL survives navigation. A single outstanding index request reruns matching against the current input on completion. Failure leaves metadata and links usable.
+The `projectIndex` and `postIndex` functions expose public rows with an id, title, summary, tags, href and group. Posts add body text. The reader resolves related projects through the same published catalogue. Search renders project links and article metadata at build time. Blog and Search request the same public `/blog-index.json` only when a reader searches. Both use one matcher for titles, topics, tags, prose and code.
+
+The URL retains the query and filters. A single outstanding index request reruns matching against the current input on completion. A failed or incomplete response leaves metadata and links usable with a Retry action. Each directory records the selected result in its own history field so a delayed response can restore the correct link without stealing focus after the reader has moved on.
 
 **Information scent** comes from explicit destination labels and article context. **Progressive disclosure** keeps curated work on Home and full collections one link away. **Graceful degradation** keeps documents, links and search directories usable without scripts. **Perceived latency** depends on stable image dimensions, immediate metadata results and deferring article text.
 
@@ -33,7 +35,14 @@ Product names and links stand on their own. Employment details stay on Career an
 
 ## Execution and traceability
 
-Use the IDs above in `@spec` comments on behavior and checks. Area specifications refine JRN-003 and JRN-005 through JRN-007 with their own linked tests.
+Use the IDs above in `@spec` comments on behavior and checks. The [project](journal-projects.md), [writing](journal-writing.md) and [career](journal-career.md) requirements refine the journeys below.
+
+| Requirements | Implementation | Regression coverage |
+| --- | --- | --- |
+| JRN-001, JRN-002 | Introduction, Skyline, Header, Footer and PageLayout | `journal-shell.py Shell` plus the scriptless paths in `Integration` |
+| JRN-003, JRN-005 | Home, FeaturedProjects, Community, HomeWriting, the project catalogue and details | `journal-projects*.test.mjs`, `journal-projects.browser.py` and `journal-shell.py Integration` |
+| JRN-004, JRN-006 | Search, the shared article index, Blog, the archive filters and the reader | `journal-search.test.mjs`, `journal-writing*.test.mjs`, `journal-shell.py Search` and `journal-writing.browser.py` |
+| JRN-007, JRN-008 | Career, Story, Work redirect, published links, BaseHead, RSS and sitemap | `journal-career.test.mjs`, `journal-shell.py Integration`, `journal-routes.py` and `journal-drafts.py` |
 
 1. **Blocking steps.** Link #53, inspect the approved reference, record the base route inventory and demonstrate failing behavior on the base build.
 2. **Independent work.** The integration owner implements the shell, illustration, Search, shared metadata and verification. Projects, Writing and Career each own their corresponding collections, pages, components, tests and scope notes.
@@ -45,4 +54,6 @@ Use the IDs above in `@spec` comments on behavior and checks. Area specification
 
 The original revision `b0514694fba0cc2b331ea08668c4fe49b93b5f2d` built 31 HTML documents with Node 24.16.0 and pnpm 10.15.1. The private evidence record holds the route list and build log. Before implementation, the browser suite found the old Work link, missing keyboard skip, an exception with denied storage, absent search directory and no full-text input. The route suite found the old sitemap, omitted legal URLs and missing article index. Old internal links resolved.
 
-The search model assumes one shared request and two distinct queries. TLC reached the case where the input changes while loading. A control that reapplied the initial query failed after typing A, typing B and receiving the response. Matching the current input passed all 19 reachable states with no deadlocks. Browser checks cover the actual network, text and focus behavior. Next, implement the shell and connect the feature handoffs.
+The search model assumes one shared request and two distinct queries. TLC reached the case where the input changes while loading. A control that reapplied the initial query failed after typing A, typing B and receiving the response. Matching the current input passed all 19 reachable states with no deadlocks. Browser checks cover the actual network, text and focus behavior.
+
+The integrated build combines all three feature handoffs. The disposable fixture caught links to withheld project details, and slow responses exposed focus loss on Back. The corrected paths have regression tests. Follow the [verification guide](../.agents/skills/verify-project/SKILL.md) to reproduce the public checks. The remaining delivery steps are clean-commit evidence review, preflight, CI and independent review on the exact PR head. Keep revision-specific results with the private run and the PR.
