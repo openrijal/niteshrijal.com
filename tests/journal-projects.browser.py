@@ -11,6 +11,12 @@ BASE = os.getenv("JOURNAL_BASE_URL", "http://127.0.0.1:4321").rstrip("/")
 HOME = os.getenv("JOURNAL_FEATURE_ROUTE", "/")
 
 
+def expect_decoded(image):
+    # Firefox can reject decode() before it schedules a newly visible lazy image.
+    expect(image).not_to_have_js_property("naturalWidth", 0)
+    image.evaluate("img => img.decode()")
+
+
 class ProjectJourneys(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -47,22 +53,24 @@ class ProjectJourneys(unittest.TestCase):
                                  f"inactive artwork requested: {requests}")
                 active = page.locator('.slide[aria-hidden=false]')
                 self.assertEqual(active.locator("img").count(), 3)
-                active.locator("img").evaluate_all("imgs => Promise.all(imgs.map(i => i.decode()))")
+                for image in active.locator("img").all():
+                    expect_decoded(image)
                 page.get_by_role("button", name="Show SpecPasa").click()
                 editor = active.locator("img:visible")
-                editor.evaluate("img => img.decode()")
+                expect_decoded(editor)
                 self.assertIn(f"specpasa-{scheme}", editor.evaluate("img => img.currentSrc"))
                 other = "dark" if scheme == "light" else "light"
                 self.assertFalse(any(f"specpasa-{other}" in url for url in requests))
                 page.locator("#theme-switch").click()
-                editor.evaluate("img => img.decode()")
+                expect_decoded(editor)
                 self.assertIn(f"specpasa-{other}", editor.evaluate("img => img.currentSrc"))
                 page.locator(".pickers button").evaluate_all("p => [4, 3, 0, 4].forEach(i => p[i].click())")
                 expect(active).to_have_attribute("data-project", "33koti")
-                active.locator("img").evaluate_all("imgs => Promise.all(imgs.map(i => i.decode()))")
+                for image in active.locator("img").all():
+                    expect_decoded(image)
                 self.assertEqual(active.locator("img").count(), 2)
                 page.get_by_role("button", name="Show CraveCheck").click()
-                active.locator("img").evaluate("img => img.decode()")
+                expect_decoded(active.locator("img"))
                 page.close()
 
     # @spec specs/journal-projects.md#featured-projects
@@ -113,10 +121,10 @@ class ProjectJourneys(unittest.TestCase):
         expect(page).to_have_url(BASE + "/projects/specpasa/")
         page.go_back()
         expect(carousel.get_by_role("heading")).to_have_text("SpecPasa")
-        carousel.locator("img:visible").evaluate("img => img.decode()")
+        expect_decoded(carousel.locator("img:visible"))
         page.reload()
         expect(carousel.get_by_role("heading")).to_have_text("SpecPasa")
-        carousel.locator("img:visible").evaluate("img => img.decode()")
+        expect_decoded(carousel.locator("img:visible"))
 
     def test_touch_swipe_on_artwork_does_not_activate_its_link(self):
         if self.browser.browser_type.name != "chromium":
