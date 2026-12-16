@@ -177,6 +177,17 @@ class Writing(unittest.TestCase):
         self.assertNotIn(".gif", image.evaluate("img => img.currentSrc"))
 
     # @spec WRITING-005
+    def test_publishing_controls_match_their_touch_targets(self):
+        page = self.visit("/blog/cloudflare-adlc-balakatha-workflow-factory/",
+                          viewport={"width": 390, "height": 844}, has_touch=True)
+        for name in ("Audio ready", "Quota reached"):
+            radio = page.get_by_role("radio", name=name)
+            self.assertGreaterEqual(radio.bounding_box()["height"], 32)
+            self.assertGreaterEqual(radio.bounding_box()["width"], 80)
+            radio.tap()
+            expect(radio).to_be_checked()
+
+    # @spec WRITING-005
     def test_both_publishing_scenarios(self):
         for slug in ("balakatha-multi-agent-workflows", "cloudflare-adlc-balakatha-workflow-factory"):
             page = self.visit(f"/blog/{slug}/")
