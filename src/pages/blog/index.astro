@@ -1,30 +1,140 @@
 ---
-import { getCollection } from "astro:content"
 import PageLayout from "@layouts/PageLayout.astro"
-import TopLayout from "@layouts/TopLayout.astro"
-import BottomLayout from "@layouts/BottomLayout.astro"
-import Blog from "@components/Blog.astro"
+import PostCards from "@components/blog/PostCards.astro"
 import { BLOG } from "@consts"
+import { publishedPosts, topics } from "@lib/journalPosts"
 
-const posts = (await getCollection("blog"))
-  .filter(post => !post.data.draft)
-  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
-
-const tags = [...new Set(posts.flatMap(post => post.data.tags))]
-  .sort((a, b) => a.localeCompare(b))
+const posts = await publishedPosts()
+const total = `${posts.length} ${posts.length === 1 ? "post" : "posts"}`
 ---
 
 <PageLayout title={BLOG.TITLE} description={BLOG.DESCRIPTION}>
-  <TopLayout>
-    <div class="animate page-heading">
-      {BLOG.TITLE}
+  <div class="journal-wrap archive">
+    <div class="heading flex items-center justify-between gap-3">
+      <h1>{BLOG.TITLE}</h1>
+      <a href="/rss.xml">Follow via RSS <span aria-hidden="true">↗</span></a>
     </div>
-  </TopLayout>
-  <BottomLayout>
-    <div class="animate">
-      <Blog tags={tags} data={posts} />
+
+    <search aria-label="Find articles" hidden>
+      <div class="field">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="10.5" cy="10.5" r="7" /><path d="m16 16 5 5" />
+        </svg>
+        <input type="search" aria-label="Search posts, including code" placeholder={`Search all ${total}, including code`} autocomplete="off" />
+        <button type="button" data-clear hidden>Clear</button>
+      </div>
+      <div class="topics" role="group" aria-label="Filter by topic">
+        {["", ...topics].map((topic) => (
+          <button type="button" data-filter={topic} aria-pressed={!topic}>{topic || "All"}</button>
+        ))}
+      </div>
+      <div class="unavailable" role="status" hidden>
+        Searching titles, topics, tags and summaries only.
+        <button type="button">Retry full-text search</button>
+      </div>
+    </search>
+
+    <div class="bar">
+      <span class="count" role="status" aria-live="polite">{total} · Newest first</span>
+      <div class="layouts" role="group" aria-label="Article layout" hidden>
+        <button type="button" data-view="grid" aria-pressed="true">
+          <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+            <path d="M2 2H7V7H2ZM11 2H16V7H11ZM2 11H7V16H2ZM11 11H16V16H11Z" />
+          </svg>
+          Grid
+        </button>
+        <button type="button" data-view="list" aria-pressed="false">
+          <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <path d="M2 4h1m3 0h10M2 9h1m3 0h10M2 14h1m3 0h10" />
+          </svg>
+          List
+        </button>
+      </div>
     </div>
-  </BottomLayout>
+
+    <section aria-label="Blog posts">
+      <PostCards posts={posts} />
+      <div class="empty" hidden>
+        <h2>No matches</h2>
+        <p>Try another word or remove a filter.</p>
+        <button type="button" data-clear>Clear search and filters</button>
+      </div>
+      {!posts.length && <p>No posts yet.</p>}
+    </section>
+  </div>
 </PageLayout>
 
+<script>
+  import "@components/blog/archive"
+</script>
 
+<style>
+  .archive { color: var(--ink); padding-block: 25px 28px; }
+  .heading { margin-bottom: 22px; }
+  h1 { font: 400 clamp(39px, 6.5vw, 68px)/1.04 var(--title); letter-spacing: -.05em; }
+  a, [data-clear], .unavailable button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--link);
+    font-size: 14px;
+    font-weight: 700;
+    min-height: 36px;
+    text-decoration: none;
+  }
+  a:hover, [data-clear]:hover, .unavailable button:hover { text-decoration: underline; text-underline-offset: 4px; }
+  button { cursor: pointer; }
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 14px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, var(--quiet) 65%, var(--base));
+    min-height: 48px;
+    background: var(--box);
+    margin-bottom: 13px;
+  }
+  .field svg { flex: none; color: var(--quiet); }
+  input { flex: 1; width: 100%; min-width: 0; color: var(--ink); background: none; font-size: 16px; }
+  .field input:focus { outline: none; }
+  input::placeholder { color: var(--quiet); }
+  input::-webkit-search-cancel-button { appearance: none; }
+  .field:focus-within { outline: 2px solid var(--link); outline-offset: 1px; }
+  .field button { font-weight: 400; min-height: 28px; }
+  .topics { display: flex; flex-wrap: wrap; gap: 6px; }
+  .topics button { border: 1px solid var(--rule); padding: 6px 12px; min-height: 36px; border-radius: 40px; font-size: 14px; color: var(--body); }
+  .topics button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--base); }
+  .topics button:hover { border-color: var(--link); }
+  .unavailable { margin-top: 12px; color: var(--body); }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 14px 0 20px; }
+  .count { font: 400 11px/1.4 var(--ui); color: var(--quiet); text-transform: uppercase; letter-spacing: .035em; text-wrap: balance; }
+  .layouts { display: flex; gap: 1px; border-radius: 7px; padding: 3px; background: var(--box); flex: none; }
+  .layouts button { display: inline-flex; align-items: center; gap: 6px; color: var(--quiet); font-size: 14px; padding: 7px 12px; border-radius: 5px; min-height: 34px; }
+  .layouts [aria-pressed="true"] { background: var(--base); box-shadow: 0 1px 3px #0002; color: var(--ink); font-weight: 700; }
+  .layouts button:hover { color: var(--link); }
+  .empty { padding: 24px 0; }
+  .empty h2 { font: 400 28px var(--title); margin: 7px 0; }
+  .empty p { color: var(--body); }
+  [hidden] { display: none; }
+  @media (max-width: 580px) {
+    .archive { padding-top: 19px; }
+    .heading { margin-bottom: 13px; }
+    h1 { font-size: 36px; }
+    .topics button { font-size: 13px; padding: 4px 10px; min-height: 34px; }
+  }
+  @media (max-width: 520px) {
+    .layouts button { font-size: 13px; gap: 4px; padding: 7px 9px; }
+    .count { max-width: 50%; }
+  }
+  @media (max-width: 409px) {
+    .bar { margin-bottom: 17px; }
+    .count { font-size: 10.5px; }
+  }
+  @media (max-width: 354px) {
+    h1 { font-size: 33px; }
+    .topics button { font-size: 12px; padding: 6px 9px; }
+    .field { padding-inline: 9px; gap: 7px; }
+    input::placeholder { font-size: 14px; }
+  }
+</style>

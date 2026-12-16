@@ -1,0 +1,95 @@
+<!-- @spec WRITING-005 -->
+<section class="flow" id="publishing-flow" aria-label="Illustration of the Balakatha publishing workflow">
+  <div class="flex items-center justify-between flex-wrap gap-2">
+    <span class="label">Try the publishing flow</span>
+    <fieldset>
+      <legend class="sr-only">Narration status</legend>
+      <label>
+        <input class="sr-only" type="radio" name="narration" value="quota" checked />
+        <span>Quota reached</span>
+      </label>
+      <label>
+        <input class="sr-only" type="radio" name="narration" value="ready" />
+        <span>Audio ready</span>
+      </label>
+    </fieldset>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    <div class="stages">
+      <div>
+        <span>01</span><strong>Research</strong>
+        <small>Prepare brief</small>
+      </div>
+      <div>
+        <span>02</span><strong>Generate</strong>
+        <small>Save text &amp; art</small>
+      </div>
+      <div>
+        <span>03</span><strong>Narrate</strong>
+        <small class="quota">Save progress</small>
+        <small class="ready">All clips saved</small>
+      </div>
+      <div>
+        <span>04</span><strong>Publish</strong>
+        <small class="quota">Story only</small>
+        <small class="ready">Story &amp; audio</small>
+      </div>
+    </div>
+    <div class="quota">
+      <strong>Read now.</strong> After human review, families can still read the story. A retry skips the clips we already saved.
+    </div>
+    <div class="ready">
+      <strong>Read or listen.</strong> Once the story and illustrations pass human review, families can choose either option.
+    </div>
+  </div>
+</section>
+
+<script>
+  const flow = document.getElementById("publishing-flow")
+  const explanation = [...document.querySelectorAll("[data-reader] p")]
+    .find((p) => p.textContent.includes("four Cloudflare Workflows"))
+  if (flow) explanation?.after(flow)
+</script>
+
+<style>
+  .flow {
+    background: var(--box);
+    border-radius: 9px;
+    margin-block: 22px;
+    padding: 18px;
+    color: var(--body);
+    font: 16px/1.45 var(--ui);
+    text-wrap: pretty;
+  }
+  .label { font: 700 11px/1.4 var(--ui); color: var(--link); letter-spacing: .055em; text-transform: uppercase; }
+  fieldset { display: inline-flex; padding: 3px; background: var(--base); gap: 2px; border-radius: 9px; max-width: 100%; }
+  label span { display: block; padding: 7px 12px; text-align: center; font-size: 14px; color: var(--ink); border-radius: 6px; cursor: pointer; }
+  input:checked + span { background: var(--ink); color: var(--base); }
+  input:focus-visible + span { outline: 2px solid var(--link); outline-offset: 2px; }
+  .stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; margin-block: 18px; }
+  .stages > div { border-top: 1px solid color-mix(in srgb, var(--quiet) 44%, transparent); padding-top: 11px; }
+  .stages > div:nth-child(n+3) { border-color: var(--link); }
+  .stages span { display: block; margin-bottom: 4px; font: 12px var(--code); color: var(--link); }
+  strong { color: var(--ink); }
+  small { display: block; color: var(--quiet); font: 14px/1.36 var(--ui); margin-top: 6px; }
+  .stages > div:nth-child(3) .quota { color: var(--link); }
+  .ready, .flow:has([value="ready"]:checked) .quota { display: none; }
+  .flow:has([value="ready"]:checked) .ready { display: block; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    label span { transition: color 130ms ease, background 130ms ease; }
+    .quota, .ready { animation: reveal 175ms ease; }
+    @keyframes reveal { from { opacity: 0; } }
+  }
+  @media (max-width: 580px) {
+    .stages { grid-template-columns: 1fr 1fr; gap: 18px 14px; }
+  }
+  @media (max-width: 450px) {
+    .flow { padding: 14px; font-size: 15px; }
+    fieldset { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    label span { font-size: 13px; padding: 8px 3px; }
+    .stages { margin-block: 16px; }
+    .stages > div { padding-top: 8px; }
+    small { margin-top: 2px; }
+  }
+</style>

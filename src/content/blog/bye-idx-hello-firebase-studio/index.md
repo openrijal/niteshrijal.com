@@ -12,7 +12,7 @@ Well, the landscape of developer tools is ever-evolving, and Google has just ann
 
 While the name might have changed, the core mission remains: to provide a powerful, browser-based IDE that streamlines development workflows, especially for those deeply invested in the Firebase ecosystem. This rebranding isn't just a cosmetic change; it signals a deeper integration and focus on leveraging the full power of Firebase.
 
-**What Does This Mean for Developers?**
+## What Does This Mean for Developers?
 
 For those already familiar with Firebase, this transition likely feels like a natural progression. Firebase Studio promises to bring the convenience and collaborative features of a cloud IDE directly into your Firebase projects. Imagine the possibilities:
 
@@ -21,13 +21,13 @@ For those already familiar with Firebase, this transition likely feels like a na
 * **Enhanced Collaboration:** The cloud-based nature inherently fosters collaboration. Expect features that allow teams to work together on the same codebase in real-time, simplifying code reviews and knowledge sharing.
 * **AI-Powered Assistance, Now Even More Contextual:** The AI coding assistance that was a highlight of Project IDX will likely become even more intelligent within the Firebase context. Imagine AI suggesting Firebase security rules or optimizing your Firestore queries directly within your code.
 
-**What Happens to My Existing IDX Projects?**
+## What Happens to My Existing IDX Projects?
 
 Google has assured users that existing Project IDX projects will be migrated to Firebase Studio. This is welcome news and ensures a smooth transition for those who have already started building within the platform. Details about the migration process and any potential changes to existing projects will be crucial to monitor in the coming weeks.
 
 I tried it, and this blog post itself was written on it, my IDX project was automatically shown and ready to go.
 
-**Looking Ahead: The Future with Firebase Studio**
+## Looking Ahead: The Future with Firebase Studio
 
 The rebranding to Firebase Studio underscores Google's commitment to providing a comprehensive suite of tools for developers building modern web and mobile applications. By tightly integrating the cloud IDE with the robust backend services of Firebase, they are aiming to create a truly seamless and efficient development experience.
 

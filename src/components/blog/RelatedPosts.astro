@@ -1,0 +1,73 @@
+---
+import { birthday, type Post } from "@lib/journalPosts"
+import { formatDate } from "@lib/utils"
+
+// @spec WRITING-004
+interface Props {
+  post: Post
+  posts: Post[]
+}
+
+const { post, posts } = Astro.props
+const shelf = "/projects/parents-in-tech/#balakatha"
+const family = ["cloudflare-adlc-balakatha-workflow-factory", "balakatha-multi-agent-workflows", "introducing-parents-in-tech"]
+const isFamily = family.includes(post.id)
+const personal = post.id === birthday
+const destinations = new Map([
+  ["introducing-llmusage", ["Try the commands", "/projects/llmusage/"]],
+  ["why-spec-generation-must-be-collaborative", ["See SpecPasa", "/projects/specpasa/"]],
+  ["balakatha-multi-agent-workflows", ["Try a story", shelf]],
+  ["cloudflare-adlc-balakatha-workflow-factory", ["Explore Balakatha", shelf]],
+  ["introducing-parents-in-tech", ["Visit the bookshelf", shelf]],
+  ["opensource-and-innersource", ["How NOSK began", "/story/"]],
+])
+const action = destinations.get(post.id)
+const chosen = isFamily ? family : personal ? ["opensource-and-innersource", "introducing-parents-in-tech"] : null
+const related = chosen
+  ? chosen.flatMap((id) => posts.filter((item) => item.id === id && id !== post.id))
+  : posts.filter((item) => item.id !== post.id && item.group === post.group).slice(0, 2)
+const [section, label, href] = isFamily ? ["Parents in Tech", "Explore", "/projects/parents-in-tech/"]
+  : personal ? ["More from Nepal", "My story", "/story/"] : ["More from the blog", "All posts", "/blog/"]
+---
+
+{action && <a class="more action" href={action[1]}>{action[0]} <span aria-hidden="true">→</span></a>}
+<section aria-labelledby="related">
+  <div class="flex items-center justify-between gap-3">
+    <h2 id="related">{section}</h2>
+    <a class="more" href={href}>{label} <span aria-hidden="true">→</span></a>
+  </div>
+  {related.map((other) => (
+    <a class="row" href={other.href}>
+      <time datetime={other.date.toISOString().slice(0, 10)}>{formatDate(other.date)}</time>
+      <span>{other.title}</span>
+      <span aria-hidden="true">→</span>
+    </a>
+  ))}
+</section>
+
+<style>
+  section { border-top: 1px solid var(--rule); margin-top: 22px; padding-top: 21px; }
+  h2 { font: 400 clamp(22px, 3.8vw, 29px)/1.1 var(--title); letter-spacing: -.038em; color: var(--ink); margin: 0; }
+  a { text-decoration: none; }
+  .more { display: inline-flex; align-items: center; min-height: 36px; flex: none; gap: 5px; color: var(--link); font: 700 14px var(--ui); }
+  .action { margin-top: 18px; }
+  .row {
+    display: grid;
+    grid-template-columns: 92px 1fr auto;
+    align-items: baseline;
+    gap: 17px;
+    color: var(--ink);
+    font: 400 clamp(18px, 2.9vw, 26px)/1.17 var(--title);
+    letter-spacing: -.02em;
+    text-wrap: pretty;
+    padding: 14px 0;
+  }
+  .row + .row { border-top: 1px solid var(--rule); }
+  time { font: 14px/1.4 var(--ui); color: var(--quiet); letter-spacing: normal; }
+  .row [aria-hidden] { font: 17px var(--ui); color: var(--link); }
+  .row:hover span, .more:hover { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  @media (max-width: 580px) {
+    .row { grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 20px; }
+    time { grid-column: 1/-1; font-size: 13px; }
+  }
+</style>

@@ -1,0 +1,152 @@
+---
+import PostCover from "@components/blog/PostCover.astro"
+import type { Post } from "@lib/journalPosts"
+
+interface Props {
+  posts: Post[]
+  home?: boolean
+}
+
+const { posts, home = false } = Astro.props
+const date = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+---
+
+<!-- @spec WRITING-002 -->
+<div class:list={["cards", { latest: home }]} data-posts={home ? undefined : "grid"}>
+  {posts.map((post, index) => (
+    <>
+      {!home && post.date.getUTCFullYear() !== posts[index - 1]?.date.getUTCFullYear() && (
+        <h2 class="year">{post.date.getUTCFullYear()}</h2>
+      )}
+      <a
+        class="card"
+        href={post.href}
+        title={post.title}
+        data-id={home ? undefined : post.id}
+        data-topic={home ? undefined : post.group}
+        data-search={home ? undefined : [post.title, post.headline, post.summary, ...post.tags, post.group, post.id, post.date.toISOString().slice(0, 10), date.format(post.date)].join(" ")}
+      >
+        <span class="art"><PostCover post={post} eager={!home && index < 3} /></span>
+        <span class="topic">{post.group}</span>
+        <strong>
+          <span class="headline">{post.headline}</span>
+          {!home && <span class="full-title">{post.title}</span>}
+        </strong>
+        {!home && <small hidden></small>}
+        <time datetime={post.date.toISOString().slice(0, 10)}>{date.format(post.date)}</time>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+    </>
+  ))}
+</div>
+
+<style>
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px clamp(15px, 2.7vw, 34px);
+  }
+  .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "art art" "topic topic" "title title" "hint hint" "date arrow";
+    grid-template-rows: auto auto auto 1fr auto;
+    min-width: 0;
+    color: var(--ink);
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 15px;
+    text-decoration: none;
+    outline-offset: 6px;
+  }
+  .art { grid-area: art; }
+  .topic {
+    grid-area: topic;
+    font: 700 clamp(10.5px, 1.5vw, 12px)/1.38 var(--ui);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--link);
+    margin-top: 14px;
+  }
+  strong {
+    grid-area: title;
+    margin: 6px 0 11px;
+    font: 400 clamp(21px, 3.13vw, 30px)/1.15 var(--title);
+    letter-spacing: -.025em;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+  time { grid-area: date; align-self: center; font-size: 13.5px; color: var(--quiet); line-height: 1.2; }
+  .arrow { grid-area: arrow; color: var(--link); font-size: 17px; line-height: 1; }
+  small { grid-area: hint; color: var(--body); font: 15px/1.5 var(--ui); margin-bottom: 14px; overflow-wrap: anywhere; }
+  small :global(mark) { color: var(--ink); background: color-mix(in srgb, var(--link) 23%, transparent); border-radius: 2px; }
+  .card[hidden], .full-title, .year { display: none; }
+  .latest { gap: clamp(14px, 2.6vw, 28px); }
+  .latest .card { border: 0; padding-bottom: 3px; }
+  .cards[data-query] { grid-template-columns: repeat(2, minmax(0, 1fr)); --cover-ratio: 2.18; }
+  [data-query] strong { font-size: clamp(23px, 3.15vw, 34px); }
+
+  [data-posts="list"] { display: block; }
+  [data-posts="list"]:not([data-filtered]) .year {
+    display: block;
+    margin: 22px 0 5px;
+    font: 400 28px/1 var(--title);
+    color: var(--ink);
+  }
+  .year:first-child { margin-top: 0; }
+  [data-posts="list"] .card {
+    grid-template-columns: 92px minmax(0, 1fr) auto;
+    grid-template-areas: "date title arrow" ". topic ." ". hint .";
+    grid-template-rows: auto;
+    column-gap: 17px;
+    align-items: baseline;
+    padding-block: 14px;
+  }
+  [data-posts="list"] .art, [data-posts="list"] .headline { display: none; }
+  [data-posts="list"] .full-title { display: inline; }
+  [data-posts="list"] strong { margin: 0; font-size: clamp(18px, 2.9vw, 26px); line-height: 1.17; letter-spacing: -.02em; }
+  [data-posts="list"] .topic { font: 14px/1.43 var(--ui); letter-spacing: normal; text-transform: none; color: var(--quiet); margin-top: 5px; }
+  [data-posts="list"] time { align-self: baseline; font-size: 14px; }
+  [data-posts="list"] small { margin: 5px 0 0; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover strong { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .arrow { transition: transform 350ms var(--out); }
+    .card:hover .arrow { transform: translateX(3px); }
+  }
+  @media (max-width: 645px) {
+    .cards:not(.latest) { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 22px; }
+    .latest strong { font-size: 20px; }
+    .topic { margin-top: 11px; letter-spacing: .035em; }
+    time { font-size: 13px; }
+  }
+  @media (max-width: 580px) {
+    [data-posts="list"] .card {
+      grid-template-areas: "date date" "title arrow" "topic ." "hint .";
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 10px;
+      padding-block: 13px;
+    }
+    [data-posts="list"] time { font-size: 13px; margin-bottom: 4px; }
+    [data-posts="list"] strong { font-size: 20px; }
+  }
+  @media (max-width: 520px) {
+    .latest { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 19px 14px; }
+    .latest .card:first-child { grid-column: 1/-1; --cover-ratio: 2.38; }
+    .latest .card:first-child strong { font-size: 25px; }
+    .cards[data-query]:not(.latest) { grid-template-columns: 1fr; }
+    [data-query] strong { font-size: 24px; }
+  }
+  @media (max-width: 409px) {
+    .cards { column-gap: 13px; }
+    strong, .latest strong { font-size: 20px; }
+    .topic { font-size: 10px; }
+    time { font-size: 12.5px; }
+  }
+  @media (max-width: 340px) {
+    strong, .latest strong { font-size: 19px; }
+    .topic { letter-spacing: .012em; }
+    time { font-size: 12px; }
+  }
+</style>
