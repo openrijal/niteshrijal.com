@@ -1,0 +1,14 @@
+---
+import { Image } from "astro:assets"
+import portrait from "../../public/brand.png"
+
+// @spec JRN-002 JRN-006
+interface Props {
+  loading: "eager" | "lazy"
+}
+
+// One 38px slot lets both CSS crops reuse the same uncropped image.
+---
+
+<Image src={portrait} alt="" layout="none" width={79} fit="contain"
+  widths={[40, 79, 119, 158]} sizes="38px" format="webp" quality={92} loading={Astro.props.loading} />
