@@ -83,6 +83,78 @@ class ArticleMedia(unittest.TestCase):
         page.keyboard.press("Shift+Tab")
         expect(page.get_by_role("button", name="Play animation")).to_be_focused()
 
+    def open_with_detail_stalled(self):
+        page = self.page(viewport={"width": 1280, "height": 920}, device_scale_factor=2)
+        page.goto(ORIGIN + "/blog/ai-design-process-over-output/")
+        inline = page.locator(".photo img").first
+        inline.scroll_into_view_if_needed()
+        expect(inline).to_have_js_property("complete", True)
+        preview, original = inline.evaluate("img => [img.currentSrc, img.src]")
+        self.assertNotEqual(preview, original)
+        pending = []
+        page.route(original, lambda route: pending.append(route))
+        opener = page.locator(".photo .enlarge").first
+        with page.expect_request(original):
+            opener.press("Enter")
+        dialog = page.get_by_role("dialog")
+        image = dialog.get_by_role("img", name="Antigravity Design")
+        expect(image, "missing inline preview during zoom").to_have_js_property("currentSrc", preview)
+        self.assertTrue(pending)
+        return page, pending
+
+    def test_zoom_keeps_the_inline_image_until_full_detail_is_available(self):
+        page, pending = self.open_with_detail_stalled()
+        opener = page.locator(".photo .enlarge").first
+        dialog = page.get_by_role("dialog")
+        image = dialog.get_by_role("img", name="Antigravity Design")
+        preview = image.evaluate("img => img.currentSrc")
+        original = pending[0].request.url
+        height = image.bounding_box()["height"]
+        with page.expect_event("requestfailed", lambda req: req.url == original):
+            pending.pop().abort()
+        expect(image).to_have_js_property("currentSrc", preview)
+        self.assertGreater(image.evaluate("img => img.naturalWidth"), 0)
+        page.keyboard.press("Escape")
+        expect(opener).to_be_focused()
+        with page.expect_request(original):
+            opener.press("Enter")
+        expect(image).to_have_js_property("currentSrc", preview)
+        dialog.locator(".zoom").evaluate("el => el.scrollTop = 300")
+        pending.pop().continue_()
+        expect(image).to_have_js_property("currentSrc", original)
+        expect(image).to_have_js_property("complete", True)
+        self.assertAlmostEqual(height, image.bounding_box()["height"], delta=1)
+        self.assertEqual(dialog.locator(".zoom").evaluate("el => el.scrollTop"), 300)
+
+    def test_close_drops_pending_detail_without_disturbing_the_next_zoom(self):
+        page, pending = self.open_with_detail_stalled()
+        openers = page.locator(".photo .enlarge")
+        page.keyboard.press("Escape")
+        expect(openers.first).to_be_focused()
+        expect(page.locator("dialog img"), "closed dialog retained its image").to_have_count(0)
+        second = page.locator(".photo img").nth(1)
+        alt = second.get_attribute("alt")
+        openers.nth(1).press("Enter")
+        dialog = page.get_by_role("dialog")
+        close = dialog.get_by_role("button", name="Close")
+        expect(close).to_be_focused()
+        pending.pop().continue_()
+        image = dialog.locator("img[srcset]")
+        expect(image).to_have_js_property("complete", True)
+        expect(image).to_have_attribute("alt", alt)
+        expect(close).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(openers.nth(1)).to_be_focused()
+
+    def test_resize_can_reselect_detail_during_load(self):
+        page, pending = self.open_with_detail_stalled()
+        page.set_viewport_size({"width": 390, "height": 720})
+        page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+        pending.pop().continue_()
+        detail = page.locator("dialog img[srcset]")
+        expect(detail, "zoom stayed on preview after resize").to_be_visible()
+        self.assertGreaterEqual(candidate_width(detail), 920 * 2)
+
     def test_inline_and_enlarged_use_different_candidates(self):
         page = self.page()
         page.goto(ORIGIN + "/blog/ai-design-process-over-output/")
@@ -92,7 +164,7 @@ class ArticleMedia(unittest.TestCase):
         self.assertGreaterEqual(inline, image.bounding_box()["width"])
         self.assertLess(inline, 1000, "inline image used a viewport-sized candidate")
         page.locator(".photo .enlarge").first.press("Enter")
-        self.assertGreaterEqual(candidate_width(page.locator("dialog img")), 1440)
+        self.assertGreaterEqual(candidate_width(page.locator("dialog img[srcset]")), 1440)
 
 
 def candidate_width(image):

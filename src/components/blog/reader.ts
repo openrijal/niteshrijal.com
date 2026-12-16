@@ -1,7 +1,19 @@
 // @spec WRITING-004
 const body = document.querySelector<HTMLElement>("[data-reader]")!
 const dialog = document.querySelector<HTMLDialogElement>("#image-dialog")!
+const viewport = dialog.querySelector<HTMLElement>(".zoom")!
 let zoomed: { source: HTMLImageElement, target: HTMLImageElement } | undefined
+
+dialog.addEventListener("close", () => {
+  if (dialog.open) return // A new zoom may already be showing.
+  if (zoomed && !zoomed.target.isConnected && !zoomed.target.complete) {
+    // Withdraw the request for detail while the preview is still showing.
+    zoomed.target.removeAttribute("src")
+    zoomed.target.removeAttribute("srcset")
+  }
+  zoomed = undefined
+  viewport.replaceChildren()
+})
 
 function syncZoom(image: HTMLImageElement) {
   if (zoomed?.source !== image) return
@@ -136,12 +148,27 @@ body.querySelectorAll("p > img:only-child").forEach((image, index) => {
       const value = image.getAttribute(dimension)
       if (value) enlarged.setAttribute(dimension, value)
     }
+    const preview = image.complete && image.naturalWidth && image.srcset && image.hasAttribute("data-astro-image")
+      ? enlarged.cloneNode() as HTMLImageElement
+      : null
+    if (preview) {
+      preview.src = image.currentSrc
+      enlarged.onload = async () => {
+        try {
+          await enlarged.decode()
+        } catch {
+          return // A resize can interrupt decoding and start another load.
+        }
+        enlarged.onload = null
+        // A late response can only replace its own preview.
+        preview.replaceWith(enlarged)
+      }
+    }
     enlarged.sizes = "max(100vw, 920px)"
     zoomed = { source: image, target: enlarged }
     syncZoom(image)
     enlarged.src = image.src
-    const viewport = dialog.querySelector<HTMLElement>(".zoom")!
-    viewport.replaceChildren(enlarged)
+    viewport.replaceChildren(preview ?? enlarged)
     dialog.querySelector(".caption")!.textContent = caption
     dialog.showModal()
     viewport.scrollTo(0, 0)
