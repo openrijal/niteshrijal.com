@@ -16,7 +16,7 @@ Progressive disclosure starts with selected projects for families and builders, 
 
 The manual carousel has titled controls, previous and next buttons, arrow keys, Home, End, and horizontal swipe. Only the selected project is interactive after enhancement. Back restores the project the visitor opened. Reserve space for the largest slide to protect perceived latency. Respect reduced motion and leave vertical scrolling and pinch zoom available.
 
-Home gives the Chandra cover eager, high priority only when Balakatha leads the published slides. Use responsive covers and lazy secondary art. With scripting enabled, keep inactive artwork and the hidden editor theme out of layout before and after enhancement. Without scripts the native strip retains every project.
+Home gives the Chandra cover eager, high priority only when Balakatha leads the published slides. Use responsive covers and lazy secondary art. Only hide inactive artwork while waiting for enhancement and after successful selection. At DOMContentLoaded, release the native strip if the module did not run. It retains every project and its artwork when scripts are disabled or blocked.
 
 ## Family and community
 

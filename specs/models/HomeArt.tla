@@ -23,11 +23,15 @@ Show(id) ==
 
 Restore == IF saved \in slides THEN saved ELSE first
 Enhance == phase = "pending" /\ Show(Restore)
+Blocked ==
+    /\ phase = "pending"
+    /\ phase' = "fallback"
+    /\ UNCHANGED <<slides, first, current, saved, hidden, dark>>
 Select == phase = "ready" /\ \E id \in slides : Show(id)
 Theme ==
     /\ dark' = ~dark
     /\ UNCHANGED <<phase, slides, first, current, saved, hidden>>
-Next == Enhance \/ Select \/ Theme
+Next == Enhance \/ Blocked \/ Select \/ Theme
 
 \* Model CSS eligibility, not completion or cancellation of in-flight requests.
 Art(id) == CASE id = "books" -> {"left", "right", "middle"}
@@ -42,7 +46,7 @@ FirstPaint == phase = "pending" => Eligible = Art(first) /\ Priority \subseteq E
 OnlyCover == Priority = (IF "books" \in slides THEN {"right"} ELSE {})
 ActiveArt == phase = "ready" => Eligible = Art(current) /\ Rendered = {current}
 History == phase = "ready" => current = Restore
-NativeStrip == phase = "native" => Rendered = slides
+NativeStrip == phase \in {"native", "fallback"} => Rendered = slides
 OneTheme == "editor" \in Rendered =>
     Eligible \cap {"day", "night"} = (IF dark THEN {"night"} ELSE {"day"})
 
@@ -50,6 +54,6 @@ NotFirstPaint == ~(phase = "pending" /\ first = "books")
 NotOnlyCover == ~(Priority # {})
 NotActiveArt == ~(phase = "ready" /\ current = "product" /\ current # first)
 NotHistory == ~(phase = "ready" /\ saved = "editor" /\ first = "books")
-NotNativeStrip == ~(phase = "native" /\ "product" \in slides)
+NotNativeStrip == ~(phase = "fallback" /\ "product" \in slides)
 NotOneTheme == ~(phase = "ready" /\ current = "editor" /\ dark)
 =============================================================================
