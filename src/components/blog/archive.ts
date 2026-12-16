@@ -1,4 +1,4 @@
-import { matchPost, searchWords } from "@lib/journalPostSearch"
+import { articleIndex, highlightPassage, matchQuery } from "@lib/journalSearch"
 
 // @spec WRITING-002
 const archive = document.querySelector<HTMLElement>(".archive")!
@@ -16,50 +16,28 @@ const cards = [...posts.querySelectorAll<HTMLAnchorElement>("a[data-id]")]
 const initialCount = count.textContent
 let topic = ""
 let view = "grid"
-let bodies: "idle" | "loading" | "failed" | Map<string, string> = "idle"
 let returning: { id: string; y: number } | undefined
 
 // @spec WRITING-003
-async function loadBodies() {
-  bodies = "loading"
-  try {
-    const response = await fetch("/blog-index.json")
-    if (!response.ok) throw new Error("Index unavailable")
-    const rows: { id: string; body: string }[] = await response.json()
-    const index = new Map(rows.map(({ id, body }) => [id, body]))
-    if (cards.some((card) => typeof index.get(card.dataset.id!) !== "string")) throw new Error("Incomplete index")
-    bodies = index
-  } catch {
-    bodies = "failed"
-  }
-  update()
-}
+const index = articleIndex(cards.map(card => card.dataset.id!), update)
 
 function update() {
   const query = input.value.trim()
   const filtered = !!(query || topic)
-  if (query && bodies === "idle") void loadBodies()
+  if (query && index.phase === "idle") void index.load()
 
-  const loading = query && bodies === "loading"
-  const words = searchWords(query)
-  const highlight = words.length ? new RegExp(`(${words.join("|")})`, "giu") : null
+  const loading = query && index.phase === "pending"
+  const match = matchQuery(query)
+  const highlight = highlightPassage(query)
   let visible = 0
   for (const card of cards) {
-    const body = bodies instanceof Map ? bodies.get(card.dataset.id!) ?? "" : ""
-    const excerpt = topic && topic !== card.dataset.topic ? null : matchPost(query, card.dataset.search!, body)
+    const excerpt = topic && topic !== card.dataset.topic ? null : match(card.dataset.search!, index.body(card.dataset.id!))
     card.hidden = excerpt === null
     if (card.hidden) continue
     visible++
     const hint = card.querySelector("small")!
     hint.hidden = !excerpt
-    if (excerpt && highlight) {
-      hint.replaceChildren(...excerpt.split(highlight).map((part, index) => {
-        if (index % 2 === 0) return part
-        const mark = document.createElement("mark")
-        mark.textContent = part
-        return mark
-      }))
-    }
+    if (excerpt) hint.replaceChildren(...highlight(excerpt))
   }
 
   posts.dataset.posts = view
@@ -68,8 +46,8 @@ function update() {
   for (const button of views) button.setAttribute("aria-pressed", String(button.dataset.view === view))
   for (const button of topics) button.setAttribute("aria-pressed", String(button.dataset.filter === topic))
   clear.hidden = !filtered
-  notice.hidden = !query || bodies !== "failed"
-  empty.hidden = !filtered || !!visible || !!loading
+  notice.hidden = !query || index.phase !== "failed"
+  empty.hidden = !filtered || !!visible || !!loading || !notice.hidden
   count.textContent = loading ? "Searching posts…" : filtered
     ? `${visible} ${visible === 1 ? "article" : "articles"}` : initialCount
 
@@ -129,7 +107,7 @@ for (const button of archive.querySelectorAll("[data-clear]")) {
 }
 notice.querySelector("button")!.addEventListener("click", () => {
   input.focus()
-  bodies = "idle"
+  void index.load()
   update()
 })
 window.addEventListener("popstate", restore)

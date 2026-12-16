@@ -7,8 +7,8 @@ import { SEARCH } from "@consts"
 
 // @spec JRN-004 WRITING-003
 const [published, projects] = await Promise.all([publishedPosts(), projectIndex()])
-const posts = published.map(({ id, title, summary, date, tags, href, group }) =>
-  ({ id, title, summary, date, tags, href, group }))
+const posts = published.map(({ id, title, headline, summary, date, tags, href, group }) =>
+  ({ id, title, headline, summary, date, tags, href, group }))
 ---
 
 <PageLayout title={SEARCH.TITLE} description={SEARCH.DESCRIPTION}>

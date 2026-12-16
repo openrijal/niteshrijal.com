@@ -1,21 +1,13 @@
 ---
 import { formatDate } from "@lib/utils"
 import ProjectRow from "@components/projects/ProjectRow.astro"
+import type { Post } from "@lib/journalPosts"
 import type { Project } from "@lib/projectCatalogue"
 
 // @spec JRN-004
-type SearchRow = {
-  id: string
-  title: string
-  href: string
-  summary: string
-  tags: string[]
-  group: string
-}
-
 interface Props {
   projects: Project[]
-  posts: (SearchRow & { date: Date })[]
+  posts: Pick<Post, "id" | "title" | "headline" | "href" | "summary" | "date" | "tags" | "group">[]
 }
 
 const { projects, posts } = Astro.props
@@ -33,7 +25,7 @@ const { projects, posts } = Astro.props
     <button type="button" id="clear-search" hidden>Clear</button>
   </div>
   <p role="status" id="search-status" class="sr-only"></p>
-  <p id="search-error" hidden>
+  <p id="search-error" class="flex flex-wrap items-center gap-x-2" hidden>
     Full text is unavailable. You can still search titles, summaries and tags.
     <button type="button" id="retry-search">Retry</button>
   </p>
@@ -52,7 +44,7 @@ const { projects, posts } = Astro.props
     <h2>{posts.length} articles</h2>
     <ul>
       {posts.map(post => (
-        <li data-article={post.id} data-terms={[post.id, post.summary, ...post.tags].join(" ")}>
+        <li data-article={post.id} data-terms={[post.id, post.headline, post.summary, ...post.tags, post.date.toISOString().slice(0, 10)].join(" ")}>
           <a class="post" href={post.href}>
             <time datetime={post.date.toISOString()}>{formatDate(post.date)}</time>
             <div>
@@ -69,7 +61,7 @@ const { projects, posts } = Astro.props
 </div>
 
 <script>
-  import { matchQuery, searchTerms } from "@lib/journalSearch"
+  import { articleIndex, highlightPassage, matchQuery } from "@lib/journalSearch"
 
   const field = document.querySelector<HTMLInputElement>("#site-query")!
   const clear = document.getElementById("clear-search")!
@@ -87,79 +79,53 @@ const { projects, posts } = Astro.props
     })),
   }))
 
-  let phase: "idle" | "pending" | "ready" | "failed" = "idle"
-  const bodies = new Map<string, string>()
+  const ids = Array.from(document.querySelectorAll<HTMLElement>("[data-article]"), li => li.dataset.article!)
+  const index = articleIndex(ids, () => {
+    render()
+    if (document.readyState === "complete") restoreResult()
+  })
 
   // A plain history traversal can restore the scroll offset while the article
   // rows are still missing. Remember the chosen link relative to the viewport.
   const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".search-page li a"))
-  for (const link of links) {
+  for (const [position, link] of links.entries()) {
     link.addEventListener("click", event => {
       if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
       if (link.target === "_blank") return
-      const journalSearch = { href: link.href, top: link.getBoundingClientRect().top }
+      const journalSearch = { position, href: link.href, top: link.getBoundingClientRect().top }
       history.replaceState({ ...history.state, journalSearch }, "")
     })
   }
 
   function restoreResult() {
-    if (phase === "pending" || !history.state?.journalSearch) return
+    if (index.phase === "pending" || !history.state?.journalSearch) return
     requestAnimationFrame(() => {
       const { journalSearch, ...other } = history.state ?? {}
       if (!journalSearch) return
       history.replaceState(other, "")
-      const link = links.find(item => item.href === journalSearch.href && item.getClientRects().length)
-      if (!link) return
+      // A project action and a standalone article can share a URL.
+      const link = links[journalSearch.position]
+      if (!link || link.href !== journalSearch.href || !link.getClientRects().length) return
+      if (document.activeElement !== document.body && document.activeElement !== link) return
       link.focus({ preventScroll: true })
       scrollBy(0, link.getBoundingClientRect().top - journalSearch.top)
     })
   }
   window.addEventListener("pageshow", restoreResult)
 
-  async function loadIndex() {
-    phase = "pending"
-    try {
-      const response = await fetch("/blog-index.json", { signal: AbortSignal.timeout(10000) })
-      if (!response.ok) throw new Error("Article index unavailable")
-      const rows: { id: string; body: string }[] = await response.json()
-      for (const { id, body } of rows) {
-        if (typeof body !== "string") throw new Error("Missing article text")
-        bodies.set(id, body)
-      }
-      phase = "ready"
-    } catch {
-      bodies.clear()
-      phase = "failed"
-    }
-    // A reader may have changed or cleared the query while this request was in flight.
-    render()
-    if (document.readyState === "complete") restoreResult()
-  }
-
   function render() {
     const value = field.value.trim()
-    if (value && phase === "idle") void loadIndex()
+    if (value && index.phase === "idle") void index.load()
     const match = matchQuery(value)
-    const terms = new Set(searchTerms(value))
+    const highlight = highlightPassage(value)
     let total = 0
     for (const { section, heading, rows } of groups) {
       let count = 0
       for (const { li, metadata, passage } of rows) {
-        const excerpt = match(metadata, bodies.get(li.dataset.article ?? ""))
+        const excerpt = match(metadata, index.body(li.dataset.article ?? ""))
         li.hidden = excerpt === null
         if (excerpt !== null) count++
-        if (!passage) continue
-        passage.replaceChildren()
-        if (!excerpt) continue
-        for (const part of excerpt.split(/([\p{L}\p{N}\p{M}]+)/gu)) {
-          if (terms.has(part.toLowerCase())) {
-            const mark = document.createElement("mark")
-            mark.textContent = part
-            passage.append(mark)
-          } else {
-            passage.append(part)
-          }
-        }
+        if (passage) passage.replaceChildren(...(excerpt ? highlight(excerpt) : []))
       }
       section.hidden = !count
       const kind = section.dataset.kind
@@ -167,12 +133,12 @@ const { projects, posts } = Astro.props
       total += count
     }
     clear.hidden = !field.value
-    error.hidden = !value || phase !== "failed"
-    empty.hidden = total > 0 || phase === "pending" || !error.hidden
-    status.textContent = value && phase === "pending" ? "Searching article text…"
+    error.hidden = !value || index.phase !== "failed"
+    empty.hidden = total > 0 || index.phase === "pending" || !error.hidden
+    status.textContent = value && index.phase === "pending" ? "Searching article text…"
       : !error.hidden ? "Full text unavailable. Showing metadata matches."
       : `${total} ${total === 1 ? "match" : "matches"}`
-    status.classList.toggle("sr-only", total > 0 || phase !== "pending")
+    status.classList.toggle("sr-only", total > 0 || index.phase !== "pending")
   }
 
   function update() {
@@ -193,7 +159,7 @@ const { projects, posts } = Astro.props
   clear.addEventListener("click", reset)
   document.getElementById("reset-search")!.addEventListener("click", reset)
   retry.addEventListener("click", () => {
-    phase = "idle"
+    void index.load()
     render()
     field.focus()
   })
@@ -242,6 +208,7 @@ const { projects, posts } = Astro.props
   #site-search label { display: flex; align-items: center; flex: 1; gap: inherit; min-width: 0; cursor: text; }
   #site-search svg { width: 21px; height: 21px; flex: none; stroke: var(--quiet); }
   #site-query { outline: none; flex: 1; min-width: 0; min-height: 42px; font-size: 16px; }
+  #site-query::-webkit-search-cancel-button { appearance: none; }
   #site-query::placeholder { color: var(--quiet); }
   #clear-search { min-height: 30px; font-weight: 400; }
   #no-matches, section { padding-top: 20px; }

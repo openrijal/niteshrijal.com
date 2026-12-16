@@ -173,6 +173,16 @@ class Search(Journal):
         for url in (ESSAY, BIRTHDAY, FAMILY):
             expect(page.locator(f'main a[href="{url}"]').first).to_be_visible()
 
+    # @spec JRN-004 WRITING-002 WRITING-003
+    def test_archive_headline_matches_the_article_without_index(self):
+        page = self.visit("/blog/")
+        headline = page.locator(f'a[href="{ESSAY}"] .headline').inner_text()
+        page.locator('header a[href="/search/"]').click()
+        page.route("**/blog-index.json", lambda route: route.fulfill(status=503))
+        page.get_by_role("searchbox").fill(headline)
+        expect(page.get_by_role("button", name="Retry")).to_be_visible()
+        expect(page.locator(f'li[data-article] a[href="{ESSAY}"]')).to_be_visible()
+
     # @spec JRN-004
     def test_body_search_and_return(self):
         page = self.visit("/search/", width=390)
@@ -267,6 +277,70 @@ class Search(Journal):
         retry.click()
         expect(page.locator(f'main a[href="{BIRTHDAY}"]')).to_be_visible()
         expect(retry).to_be_hidden()
+
+    # @spec JRN-004 JRN-006 WRITING-003
+    def test_retry_button_is_separate_from_the_failure_message(self):
+        for path in ("/search/", "/blog/"):
+            with self.subTest(path=path):
+                page = self.visit(path, width=1440)
+                page.route("**/blog-index.json", lambda route: route.fulfill(status=503))
+                page.get_by_role("searchbox").fill("llmusage")
+                retry = page.get_by_role("button", name=re.compile("retry", re.I))
+                expect(retry).to_be_visible()
+                self.capture(page, path.strip("/") + "-unavailable")
+                gap = retry.evaluate("""button => {
+                    const text = document.createRange()
+                    text.selectNodeContents(button.parentNode)
+                    text.setEndBefore(button)
+                    return button.getBoundingClientRect().left - text.getBoundingClientRect().right
+                }""")
+                self.assertGreaterEqual(gap, 6, "Retry is touching the preceding text")
+
+    # @spec JRN-004 WRITING-003
+    def test_incomplete_index_keeps_metadata_and_can_retry(self):
+        page = self.visit("/search/")
+        page.route("**/blog-index.json", lambda route: route.fulfill(json=[]), times=1)
+        field = page.get_by_role("searchbox")
+        field.fill("llmusage")
+        retry = page.get_by_role("button", name="Retry")
+        expect(retry).to_be_visible()
+        expect(page.locator(f'li[data-article] a[href="{ESSAY}"]')).to_be_visible()
+        field.fill("Kojagrat")
+        expect(page.get_by_role("heading", name="No matches")).to_be_hidden()
+        retry.press("Enter")
+        expect(page.locator(f'main a[href="{BIRTHDAY}"] mark').first).to_be_visible()
+        expect(field).to_be_focused()
+
+    # @spec JRN-004
+    def test_delayed_return_respects_a_new_focus_choice(self):
+        page = self.visit("/search/?q=Kojagrat")
+        result = page.locator(f'main a[href="{BIRTHDAY}"]')
+        expect(result.locator("mark").first).to_be_visible()
+        result.press("Enter")
+        expect(page).to_have_url(BASE + BIRTHDAY)
+        pending = []
+        page.route("**/blog-index.json", lambda route: pending.append(route))
+        with page.expect_request("**/blog-index.json"):
+            page.locator("main [data-journal-back]").click()
+        field = page.get_by_role("searchbox")
+        field.focus()
+        pending[0].fallback()
+        expect(result.locator("mark").first).to_be_visible()
+        page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+        expect(field).to_be_focused()
+
+    # @spec JRN-004 JRN-005
+    def test_back_distinguishes_matching_articles_from_project_actions(self):
+        page = self.visit("/search/?q=llmusage", width=390)
+        expect(page.locator("#search-status")).to_have_text(re.compile(r"^\d+ matches$"))
+        action = page.locator(f'[data-kind="project"] a[href="{ESSAY}"]')
+        article = page.locator(f'[data-kind="article"] a[href="{ESSAY}"]')
+        for result in (article, action):
+            result.press("Enter")
+            expect(page).to_have_url(BASE + ESSAY)
+            page.locator("main [data-journal-back]").click()
+            expect(page).to_have_url(BASE + "/search/?q=llmusage")
+            expect(result).to_be_focused()
 
 
 class Integration(Journal):

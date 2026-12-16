@@ -28,7 +28,7 @@ const total = `${posts.length} ${posts.length === 1 ? "post" : "posts"}`
           <button type="button" data-filter={topic} aria-pressed={!topic}>{topic || "All"}</button>
         ))}
       </div>
-      <div class="unavailable" role="status" hidden>
+      <div class="unavailable flex flex-wrap items-center gap-x-2" role="status" hidden>
         Searching titles, topics, tags and summaries only.
         <button type="button">Retry full-text search</button>
       </div>
