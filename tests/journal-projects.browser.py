@@ -35,6 +35,44 @@ class ProjectJourneys(unittest.TestCase):
         return page
 
     # @spec specs/journal-projects.md#featured-projects
+    def test_only_active_art_downloads(self):
+        for scheme in ("light", "dark"):
+            with self.subTest(scheme=scheme):
+                page = self.browser.new_page(color_scheme=scheme, viewport={"width": 390, "height": 844})
+                self.addCleanup(page.close)
+                requests = []
+                page.on("request", lambda request: requests.append(request.url))
+                page.goto(BASE + HOME, wait_until="networkidle")
+                self.assertFalse(any(re.search(r"33koti|cravecheck|specpasa-", url) for url in requests),
+                                 f"inactive artwork requested: {requests}")
+                active = page.locator('.slide[aria-hidden=false]')
+                self.assertEqual(active.locator("img").count(), 3)
+                active.locator("img").evaluate_all("imgs => Promise.all(imgs.map(i => i.decode()))")
+                page.get_by_role("button", name="Show SpecPasa").click()
+                editor = active.locator("img:visible")
+                editor.evaluate("img => img.decode()")
+                self.assertIn(f"specpasa-{scheme}", editor.evaluate("img => img.currentSrc"))
+                other = "dark" if scheme == "light" else "light"
+                self.assertFalse(any(f"specpasa-{other}" in url for url in requests))
+                page.locator("#theme-switch").click()
+                editor.evaluate("img => img.decode()")
+                self.assertIn(f"specpasa-{other}", editor.evaluate("img => img.currentSrc"))
+                page.locator(".pickers button").evaluate_all("p => [4, 3, 0, 4].forEach(i => p[i].click())")
+                expect(active).to_have_attribute("data-project", "33koti")
+                active.locator("img").evaluate_all("imgs => Promise.all(imgs.map(i => i.decode()))")
+                page.close()
+
+    # @spec specs/journal-projects.md#featured-projects
+    def test_native_strip_art_without_scripts(self):
+        page = self.visit(HOME, scripts=False)
+        for slide in page.locator(".slide").all():
+            slide.scroll_into_view_if_needed()
+            for image in slide.locator("img:visible").all():
+                image.evaluate("img => img.decode()")
+            if slide.get_attribute("data-project") != "llmusage":
+                expect(slide.locator("img:visible").first).to_be_visible()
+
+    # @spec specs/journal-projects.md#featured-projects
     def test_manual_controls_keyboard_focus_and_stable_height(self):
         page = self.visit(HOME, width=1280)
         carousel = page.get_by_role("region", name="Featured projects")
