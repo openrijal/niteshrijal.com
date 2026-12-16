@@ -10,7 +10,7 @@ import { familyPosts } from "@lib/projectCatalogue"
 import { formatDate } from "@lib/utils"
 import { SITE } from "@consts"
 
-// @spec WRITING-004
+// @spec WRITING-004 JRN-006
 // @spec WRITING-006
 export async function getStaticPaths() {
   const [posts, projects] = await Promise.all([publishedPosts(), projectIndex()])

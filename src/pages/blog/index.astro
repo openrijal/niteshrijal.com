@@ -4,6 +4,7 @@ import PostCards from "@components/blog/PostCards.astro"
 import { BLOG } from "@consts"
 import { publishedPosts, topics } from "@lib/journalPosts"
 
+// @spec JRN-006 WRITING-002
 const posts = await publishedPosts()
 const total = `${posts.length} ${posts.length === 1 ? "post" : "posts"}`
 ---
