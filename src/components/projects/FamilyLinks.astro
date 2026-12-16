@@ -1,5 +1,5 @@
 ---
-import ProjectLink from "@components/projects/ProjectLink.astro"
+import TextLink from "@components/journal/TextLink.astro"
 import { familyPosts } from "@lib/projectCatalogue"
 import { publishedArticleLinks } from "@lib/journalProjects"
 
@@ -21,8 +21,8 @@ const { factory, narration, origin } = familyPosts
     </a>
   )}
   <div class="more">
-    {articles.has(narration) && <ProjectLink href={narration}>What if the narration fails?</ProjectLink>}
-    {articles.has(origin) && <ProjectLink href={origin}>Why I started Parents in Tech</ProjectLink>}
+    {articles.has(narration) && <TextLink href={narration}>What if the narration fails?</TextLink>}
+    {articles.has(origin) && <TextLink href={origin}>Why I started Parents in Tech</TextLink>}
   </div>
 </div>
 

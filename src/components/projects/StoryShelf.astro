@@ -1,5 +1,5 @@
 ---
-import ProjectLink from "@components/projects/ProjectLink.astro"
+import TextLink from "@components/journal/TextLink.astro"
 
 // @spec specs/journal-projects.md#family-and-community
 const stories = [
@@ -24,7 +24,7 @@ const stories = [
             <strong>{title}</strong>
             <small>{ages} · Narrated</small>
           </div>
-          <ProjectLink primary href={`https://balakatha.app/stories/${slug}`}>Read a story<span class="sr-only">, {title}</span></ProjectLink>
+          <TextLink primary href={`https://balakatha.app/stories/${slug}`}>Read a story<span class="sr-only">, {title}</span></TextLink>
         </div>
       </>
     ))}

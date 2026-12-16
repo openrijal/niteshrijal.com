@@ -1,20 +1,22 @@
 ---
-import ProjectLink from "@components/projects/ProjectLink.astro"
+import TextLink from "@components/journal/TextLink.astro"
 
-// @spec specs/journal-projects.md#discovery
+// @spec specs/journal-projects.md#discovery WRITING-001 JRN-003
 interface Props {
+  id?: string
   title: string
   action?: { label: string; href: string }
   first?: boolean
+  flush?: boolean
 }
 
-const { title, action, first } = Astro.props
+const { id, title, action, first, flush } = Astro.props
 ---
 
-<div class:list={["section-heading", { first }]}>
-  <h2>{title}</h2>
+<div class:list={["section-heading", { first, flush }]}>
+  <h2 id={id}>{title}</h2>
   <span aria-hidden="true"></span>
-  {action && <ProjectLink href={action.href}>{action.label}</ProjectLink>}
+  {action && <TextLink href={action.href}>{action.label}</TextLink>}
 </div>
 
 <style>
@@ -50,4 +52,5 @@ const { title, action, first } = Astro.props
     h2 { font-size: 21px; }
   }
   @media (max-width: 339px) { h2 { font-size: 20px; } }
+  .flush { margin-bottom: 0; }
 </style>

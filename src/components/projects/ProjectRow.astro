@@ -1,5 +1,5 @@
 ---
-import ProjectLink from "@components/projects/ProjectLink.astro"
+import TextLink from "@components/journal/TextLink.astro"
 import type { Project } from "@lib/projectCatalogue"
 
 // @spec specs/journal-projects.md#discovery JRN-004
@@ -22,9 +22,9 @@ const owner = group === "Personal tools" ? "@openrijal" : ""
   </div>
   <div class="actions">
     {actions.map(action => (
-      <ProjectLink href={action.href} context={action.label.includes(title) ? undefined : title}>
+      <TextLink href={action.href} context={action.label.includes(title) ? undefined : title}>
         {action.label}
-      </ProjectLink>
+      </TextLink>
     ))}
   </div>
 </li>

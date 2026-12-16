@@ -1,8 +1,8 @@
 ---
 import Community from "@components/projects/Community.astro"
-import ProjectHeading from "@components/projects/ProjectHeading.astro"
+import SectionHeading from "@components/journal/SectionHeading.astro"
 import ProjectArt from "@components/projects/ProjectArt.astro"
-import ProjectLink from "@components/projects/ProjectLink.astro"
+import TextLink from "@components/journal/TextLink.astro"
 import { pasaGitHub, type Project } from "@lib/projectCatalogue"
 
 // @spec specs/journal-projects.md#discovery
@@ -31,7 +31,7 @@ const products = projects.filter(({ id }) => id === "cravecheck" || id === "33ko
 ---
 
 <section class="selected-group">
-  <ProjectHeading first title="For families" action={parents && { label: parents.title, href: parents.href }} />
+  <SectionHeading first title="For families" action={parents && { label: parents.title, href: parents.href }} />
   <div class="families">
     {families.map(({ id, copy }) => {
       const project = projects.find(item => item.id === id)
@@ -55,7 +55,7 @@ const products = projects.filter(({ id }) => id === "cravecheck" || id === "33ko
           <div>
             <h3><a href={project.href}>{project.title}</a></h3>
             <p>{copy}</p>
-            <ProjectLink href={demo}>{action.label}</ProjectLink>
+            <TextLink href={demo}>{action.label}</TextLink>
           </div>
         </div>
       )
@@ -64,7 +64,7 @@ const products = projects.filter(({ id }) => id === "cravecheck" || id === "33ko
 </section>
 
 <section class="selected-group">
-  <ProjectHeading title="For builders" action={{ label: "World of Pasa", href: pasaGitHub }} />
+  <SectionHeading title="For builders" action={{ label: "World of Pasa", href: pasaGitHub }} />
   <div class="pair">
     {builders.map(({ id, category, copy, action }) => {
       const project = projects.find(item => item.id === id)
@@ -76,8 +76,8 @@ const products = projects.filter(({ id }) => id === "cravecheck" || id === "33ko
           <h3><a href={project.href}>{project.title}</a></h3>
           <p>{copy}</p>
           <div class="actions">
-            <ProjectLink href={project.href}>{action}</ProjectLink>
-            <ProjectLink href={project.actions[0].href} context={project.title}>GitHub</ProjectLink>
+            <TextLink href={project.href}>{action}</TextLink>
+            <TextLink href={project.actions[0].href} context={project.title}>GitHub</TextLink>
           </div>
         </div>
       )
@@ -86,7 +86,7 @@ const products = projects.filter(({ id }) => id === "cravecheck" || id === "33ko
 </section>
 
 <section class="selected-group">
-  <ProjectHeading title="More I’ve built" />
+  <SectionHeading title="More I’ve built" />
   <div class="pair">
     {products.map(project => (
       <div class="product">
@@ -94,7 +94,7 @@ const products = projects.filter(({ id }) => id === "cravecheck" || id === "33ko
         <div class="category">{project.kind}</div>
         <h3><a href={project.href}>{project.title}</a></h3>
         <p>{project.summary}</p>
-        <ProjectLink href={project.href}>{project.actions[0].label}</ProjectLink>
+        <TextLink href={project.href}>{project.actions[0].label}</TextLink>
       </div>
     ))}
   </div>

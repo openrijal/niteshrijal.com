@@ -1,6 +1,6 @@
 ---
-import ProjectHeading from "@components/projects/ProjectHeading.astro"
-import ProjectLink from "@components/projects/ProjectLink.astro"
+import SectionHeading from "@components/journal/SectionHeading.astro"
+import TextLink from "@components/journal/TextLink.astro"
 import ProjectArt from "@components/projects/ProjectArt.astro"
 import { projectIndex } from "@lib/journalProjects"
 
@@ -38,7 +38,7 @@ const slides = features.flatMap(({ id, category, copy, detail }) => {
 })
 ---
 
-<ProjectHeading first title="What I’m building" action={{ label: "View projects", href: "/projects/" }} />
+<SectionHeading first title="What I’m building" action={{ label: "View projects", href: "/projects/" }} />
 <section aria-label="Featured projects" aria-roledescription="carousel" data-project-carousel>
   <div class="slides">
     {slides.map(({ project, category, copy, actions }, index) => (
@@ -50,9 +50,9 @@ const slides = features.flatMap(({ id, category, copy, detail }) => {
           <p>{copy}</p>
           <div class="actions">
             {actions.map(({ label, href }, i) => (
-              <ProjectLink href={href} primary={i === 0} context={label === "GitHub" ? project.title : undefined}>
+              <TextLink href={href} primary={i === 0} context={label === "GitHub" ? project.title : undefined}>
                 {label}
-              </ProjectLink>
+              </TextLink>
             ))}
           </div>
         </div>

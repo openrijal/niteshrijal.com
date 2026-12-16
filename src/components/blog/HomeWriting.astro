@@ -1,4 +1,5 @@
 ---
+import SectionHeading from "@components/journal/SectionHeading.astro"
 import PostCards from "@components/blog/PostCards.astro"
 import { birthday, publishedPosts } from "@lib/journalPosts"
 
@@ -10,10 +11,7 @@ const latest = posts.filter((post) => post.id !== birthday).slice(0, 3)
 
 {posts.length > 0 && (
   <section aria-labelledby="from-the-blog">
-    <div class="flex items-center justify-between gap-3">
-      <h2 id="from-the-blog">From the blog</h2>
-      <a class="all-posts" href="/blog/">All posts <span aria-hidden="true">→</span></a>
-    </div>
+    <SectionHeading id="from-the-blog" title="From the blog" action={{ label: "All posts", href: "/blog/" }} flush />
     {pin && (
       <a class="pin" href={pin.href} title={pin.title}>
         <span class="sky"><img src="/images/blog/moon.svg" width="1000" height="360" alt="" loading="lazy" /></span>
@@ -35,17 +33,6 @@ const latest = posts.filter((post) => post.id !== birthday).slice(0, 3)
 )}
 
 <style>
-  h2 { color: var(--ink); font: 400 clamp(23px, 3.7vw, 38px)/1.2 var(--title); letter-spacing: -.035em; }
-  .all-posts {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    min-height: 36px;
-    color: var(--link);
-    font-size: 14px;
-    font-weight: 700;
-    text-decoration: none;
-  }
   .pin {
     display: flex;
     align-items: center;
@@ -76,7 +63,7 @@ const latest = posts.filter((post) => post.id !== birthday).slice(0, 3)
   .excerpt { font-size: clamp(15px, 2.1vw, 18px); line-height: 1.38; color: #f3ede2; max-width: 44ch; text-wrap: pretty; }
   .read { margin-top: 17px; font-size: 15px; }
   @media (hover: hover) and (pointer: fine) {
-    .pin:hover .read, .all-posts:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    .pin:hover .read { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
   }
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .sky, .read span { transition: transform 350ms var(--out); }
@@ -109,13 +96,11 @@ const latest = posts.filter((post) => post.id !== birthday).slice(0, 3)
     .sky::after { background: linear-gradient(90deg, #111b30fc 4%, #101c33a8 41%, #101c3300 76%) right -18px center / 106% 100% no-repeat; }
   }
   @media (max-width: 340px) {
-    h2 { font-size: 21px; }
     .pin { min-height: 165px; }
     .copy { max-width: 58%; }
     .label { font-size: 9px; letter-spacing: normal; }
     strong { font-size: 24px; }
     .sky img { object-position: calc(100% + 24px) center; }
     .sky::after { background-size: 110% 100%; background-position: right -24px center; }
-    .all-posts { font-size: 13px; }
   }
 </style>

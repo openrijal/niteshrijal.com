@@ -1,6 +1,6 @@
 ---
-import ProjectHeading from "@components/projects/ProjectHeading.astro"
-import ProjectLink from "@components/projects/ProjectLink.astro"
+import SectionHeading from "@components/journal/SectionHeading.astro"
+import TextLink from "@components/journal/TextLink.astro"
 import FamilyLinks from "@components/projects/FamilyLinks.astro"
 import ParentUpdates from "@components/projects/ParentUpdates.astro"
 import { projectIndex } from "@lib/journalProjects"
@@ -14,15 +14,15 @@ const workshop = nosk.actions[1]
 ---
 
 <section aria-label="Community">
-  <ProjectHeading title="Community" action={{ label: "My story", href: nosk.href }} />
+  <SectionHeading title="Community" action={{ label: "My story", href: nosk.href }} />
   <div class="roots">
     <div class="club">
       <div class="category">As a student</div>
       <h3><a href={nosk.href}>{nosk.title}</a></h3>
       <p>I founded NOSK so the students who came after me could study our code, improve it and pass it on to the next class.</p>
       <div class="actions">
-        <ProjectLink href={workshop.href}>{workshop.label}</ProjectLink>
-        <ProjectLink href={nosk.href}>My story</ProjectLink>
+        <TextLink href={workshop.href}>{workshop.label}</TextLink>
+        <TextLink href={nosk.href}>My story</TextLink>
       </div>
     </div>
     {parents && (
@@ -31,8 +31,8 @@ const workshop = nosk.actions[1]
         <h3><a href={parents.href}>{parents.title}</a></h3>
         <p>I started Parents in Tech so parents could build the ad-free apps we wanted for our own kids and share them with other families.</p>
         <div class="actions">
-          <ProjectLink href={parents.href}>Meet the projects</ProjectLink>
-          <ProjectLink href={parentsGitHub} context="Parents in Tech">GitHub</ProjectLink>
+          <TextLink href={parents.href}>Meet the projects</TextLink>
+          <TextLink href={parentsGitHub} context="Parents in Tech">GitHub</TextLink>
         </div>
       </div>
     )}
