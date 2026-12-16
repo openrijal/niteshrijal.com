@@ -17,6 +17,8 @@ class Document(HTMLParser):
         super().__init__()
         self.links = []
         self.anchors = set()
+        self.headings = []
+        self.meta = {}
         self.canonical = []
         self.feeds = []
         self.markup = path.read_text()
@@ -26,6 +28,10 @@ class Document(HTMLParser):
         attrs = dict(pairs)
         if "id" in attrs:
             self.anchors.add(attrs["id"])
+        if re.fullmatch("h[1-6]", tag):
+            self.headings.append(int(tag[1]))
+        if tag == "meta":
+            self.meta[attrs.get("property", attrs.get("name"))] = attrs.get("content")
         if tag in ("a", "link") and "href" in attrs:
             self.links.append(attrs["href"])
         if tag in ("img", "script", "source") and "src" in attrs:
@@ -64,6 +70,20 @@ class Publishing(unittest.TestCase):
             if path != "/work/":
                 self.assertEqual(doc.canonical, [SITE + path], path)
                 self.assertEqual(doc.feeds, [SITE + "/rss.xml"], path)
+                self.assertEqual(doc.meta.get("og:url"), SITE + path, path)
+                self.assertEqual(doc.meta.get("twitter:url"), SITE + path, path)
+                image = doc.meta.get("og:image", "")
+                self.assertTrue(image.startswith(SITE + "/") and (DIST / image.removeprefix(SITE + "/")).is_file(), path)
+                self.assertEqual(image, doc.meta.get("twitter:image"), path)
+
+    def test_legal_pages_have_a_navigable_outline(self):
+        for path, doc in self.docs.items():
+            if path.startswith("/legal/"):
+                with self.subTest(path=path):
+                    self.assertEqual(doc.headings[:1], [1])
+                    self.assertEqual(doc.headings.count(1), 1)
+                    for previous, level in zip(doc.headings, doc.headings[1:]):
+                        self.assertLessEqual(level, previous + 1)
 
     def test_links_and_assets_resolve(self):
         for path, doc in self.docs.items():
