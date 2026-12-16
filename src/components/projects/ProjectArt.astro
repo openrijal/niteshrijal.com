@@ -1,4 +1,8 @@
 ---
+import { Image } from "astro:assets"
+import hanuman from "../../../public/images/journal/hanuman-finds-sita.webp"
+import chandra from "../../../public/images/journal/chandra-and-the-night-lotus.webp"
+import garuda from "../../../public/images/journal/garuda-and-the-long-flight.webp"
 import SpecEditor from "@components/projects/SpecEditor.astro"
 import type { Project } from "@lib/projectCatalogue"
 
@@ -6,16 +10,30 @@ import type { Project } from "@lib/projectCatalogue"
 interface Props {
   project: Project
   featured?: boolean
+  initial?: boolean
 }
 
-const { project: { id, title, href }, featured } = Astro.props
+const { project: { id, title, href }, featured, initial } = Astro.props
+// Square covers fill the taller cropped leaf, so size them for its height.
+const square = "(max-width: 520px) clamp(124px, 39vw, 165px), (max-width: 645px) 23vw, min(27vw, 246px)"
+const portrait = "(max-width: 520px) clamp(100px, 32vw, 135px), (max-width: 645px) 19vw, min(22vw, 202px)"
+const covers = [
+  { position: "left", src: hanuman },
+  { position: "right", src: chandra },
+  { position: "middle", src: garuda },
+]
 ---
 
 { id === "balakatha" ? (
   <a class="books" href={href} aria-label="Browse Balakatha’s illustrated story collection">
-    <span class="leaf left"><img src="/images/journal/hanuman-finds-sita.webp" width="640" height="640" alt="" loading="lazy" /></span>
-    <span class="leaf right"><img src="/images/journal/chandra-and-the-night-lotus.webp" width="512" height="686" alt="" loading="lazy" /></span>
-    <span class="leaf middle"><img src="/images/journal/garuda-and-the-long-flight.webp" width="512" height="512" alt="" loading="lazy" /></span>
+    {covers.map(({ position, src }) => (
+      <span class:list={["leaf", position]}>
+        <Image src={src} alt="" layout="none" format="webp" quality={83}
+          widths={[128, 160, 208, 256, 320, 416, 512]}
+          sizes={src === chandra ? portrait : square}
+          priority={initial && src === chandra} />
+      </span>
+    ))}
   </a>
 ) : id === "llmusage" ? (
   <a class:list={["art", "code", { featured }]} href={href}>

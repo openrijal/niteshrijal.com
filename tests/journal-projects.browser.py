@@ -60,17 +60,24 @@ class ProjectJourneys(unittest.TestCase):
                 page.locator(".pickers button").evaluate_all("p => [4, 3, 0, 4].forEach(i => p[i].click())")
                 expect(active).to_have_attribute("data-project", "33koti")
                 active.locator("img").evaluate_all("imgs => Promise.all(imgs.map(i => i.decode()))")
+                self.assertEqual(active.locator("img").count(), 2)
+                page.get_by_role("button", name="Show CraveCheck").click()
+                active.locator("img").evaluate("img => img.decode()")
                 page.close()
 
     # @spec specs/journal-projects.md#featured-projects
     def test_native_strip_art_without_scripts(self):
-        page = self.visit(HOME, scripts=False)
+        page = self.browser.new_page(java_script_enabled=False, viewport={"width": 390, "height": 844})
+        self.addCleanup(page.close)
+        images = []
+        page.on("response", lambda r: images.append(r.url) if r.ok and r.request.resource_type == "image" else None)
+        page.goto(BASE + HOME, wait_until="networkidle")
         for slide in page.locator(".slide").all():
             slide.scroll_into_view_if_needed()
-            for image in slide.locator("img:visible").all():
-                image.evaluate("img => img.decode()")
             if slide.get_attribute("data-project") != "llmusage":
-                expect(slide.locator("img:visible").first).to_be_visible()
+                expect(slide.locator("img:visible").first).to_be_in_viewport()
+        for art in ("chandra-and", "specpasa-light", "cravecheck", "33koti"):
+            self.assertTrue(any(art in url for url in images), art)
 
     # @spec specs/journal-projects.md#featured-projects
     def test_manual_controls_keyboard_focus_and_stable_height(self):
@@ -106,6 +113,10 @@ class ProjectJourneys(unittest.TestCase):
         expect(page).to_have_url(BASE + "/projects/specpasa/")
         page.go_back()
         expect(carousel.get_by_role("heading")).to_have_text("SpecPasa")
+        carousel.locator("img:visible").evaluate("img => img.decode()")
+        page.reload()
+        expect(carousel.get_by_role("heading")).to_have_text("SpecPasa")
+        carousel.locator("img:visible").evaluate("img => img.decode()")
 
     def test_touch_swipe_on_artwork_does_not_activate_its_link(self):
         if self.browser.browser_type.name != "chromium":

@@ -43,7 +43,7 @@ const slides = features.flatMap(({ id, category, copy, detail }) => {
   <div class="slides">
     {slides.map(({ project, category, copy, actions }, index) => (
       <div class="slide" data-project={project.id} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${slides.length}`}>
-        <ProjectArt project={project} featured />
+        <ProjectArt project={project} featured initial={index === 0} />
         <div class="description">
           <div class="category">{category}</div>
           <h3>{project.title}</h3>
@@ -172,7 +172,11 @@ const slides = features.flatMap(({ id, category, copy, detail }) => {
   .slides:not(.ready) :global(a.primary:focus-visible) { outline-color: var(--base); }
   .ready .slide { grid-area: 1 / 1; }
   .slide[aria-hidden="true"] { visibility: hidden; pointer-events: none; }
-  .slide[aria-hidden="true"] :global(img) { display: none; }
+  /* Keep lazy images out of layout even before show() initializes the strip. */
+  @media (scripting: enabled) {
+    .slides:not(.ready) .slide:not(:first-child) :global(img) { display: none; }
+  }
+  .slides .slide[aria-hidden="true"] :global(img) { display: none; }
   .description { min-width: 0; }
   .category { color: var(--link); font: 700 11px/1.4 var(--ui); letter-spacing: .107em; text-transform: uppercase; }
   h3 {
