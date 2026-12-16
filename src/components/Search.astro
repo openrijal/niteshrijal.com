@@ -1,5 +1,7 @@
 ---
 import { formatDate } from "@lib/utils"
+import ProjectRow from "@components/projects/ProjectRow.astro"
+import type { Project } from "@lib/projectCatalogue"
 
 // @spec JRN-004
 type SearchRow = {
@@ -12,7 +14,7 @@ type SearchRow = {
 }
 
 interface Props {
-  projects: SearchRow[]
+  projects: Project[]
   posts: (SearchRow & { date: Date })[]
 }
 
@@ -41,18 +43,7 @@ const { projects, posts } = Astro.props
   <section data-kind="project">
     <h2>{projects.length} projects</h2>
     <ul>
-      {projects.map(project => (
-        <li data-terms={[project.id, ...project.tags].join(" ")}>
-          <a class="project" href={project.href}>
-            <div>
-              <small>{project.group}</small>
-              <strong>{project.title}</strong>
-              <p>{project.summary}</p>
-            </div>
-            <span aria-hidden="true">{project.href.startsWith("/") ? "→" : "↗"}</span>
-          </a>
-        </li>
-      ))}
+      {projects.map(project => <ProjectRow {project} nested />)}
     </ul>
   </section>
   <section data-kind="article">
@@ -89,7 +80,7 @@ const { projects, posts } = Astro.props
     heading: section.querySelector("h2")!,
     rows: Array.from(section.querySelectorAll("li"), li => ({
       li,
-      metadata: `${li.dataset.terms} ${li.innerText}`,
+      metadata: `${li.dataset.terms} ${li.firstElementChild?.textContent}`,
       passage: li.querySelector<HTMLElement>(".passage"),
     })),
   }))
@@ -252,29 +243,27 @@ const { projects, posts } = Astro.props
   #clear-search { min-height: 30px; font-weight: 400; }
   #no-matches, section { padding-top: 20px; }
   #no-matches h2 { font: 400 28px var(--title); }
-  section h2, .project small {
+  section h2 {
     color: var(--quiet);
     text-transform: uppercase;
     font: 400 11px/1.4 var(--ui);
     letter-spacing: .035em;
   }
-  ul { margin-top: 10px; }
-  li { border-top: 1px solid var(--rule); }
-  li a {
+  [data-kind="project"] ul { margin-top: 16px; }
+  [data-kind="article"] { padding-top: 0; }
+  [data-kind="project"][hidden] + section { padding-top: 20px; }
+  li:not([hidden]) ~ li .post { border-top: 1px solid var(--rule); }
+  .post {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 14px;
-    padding: 15px 0;
-    align-items: center;
+    grid-template-columns: 92px minmax(0, 1fr) auto;
+    gap: 17px;
+    padding: 14px 0;
+    align-items: baseline;
     overflow-wrap: anywhere;
   }
-  .post { grid-template-columns: 92px minmax(0, 1fr) auto; align-items: baseline; }
-  strong { font: 400 clamp(21px, 3.1vw, 26px)/1.17 var(--title); letter-spacing: -.025em; display: block; }
-  .post strong { font-size: clamp(18px, 2.9vw, 24px); }
+  strong { font: 400 clamp(18px, 2.9vw, 24px)/1.17 var(--title); letter-spacing: -.02em; display: block; text-wrap: pretty; }
   time, small { display: block; font: 14px/1.43 var(--ui); color: var(--quiet); }
-  .project small { margin-bottom: 6px; }
   .post small { margin-top: 5px; }
-  .project p { margin-top: 3px; font-size: 15px; max-width: 52ch; }
   .passage:not(:empty) { display: block; margin-top: 5px; color: var(--body); font-size: 15px; line-height: 1.4; }
   .passage :global(mark) {
     color: var(--ink);
@@ -292,7 +281,7 @@ const { projects, posts } = Astro.props
     .search-page { padding-top: 10px; }
     [data-journal-back] { margin-bottom: 10px; }
     h1 { font-size: 36px; margin-bottom: 13px; }
-    .post { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+    .post { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding-block: 13px; }
     time { grid-column: 1/-1; font-size: 13px; }
     .post strong { font-size: 20px; }
   }

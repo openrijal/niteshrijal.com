@@ -3,6 +3,8 @@ import { getCollection } from "astro:content"
 import PageLayout from "@layouts/PageLayout.astro"
 import ArrowCard from "@components/ArrowCard"
 import Introduction from "@components/journal/Introduction.astro"
+import FeaturedProjects from "@components/projects/FeaturedProjects.astro"
+import Community from "@components/projects/Community.astro"
 import { SITE } from "@consts"
 
 const posts = (await getCollection("blog"))
@@ -10,23 +12,32 @@ const posts = (await getCollection("blog"))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
   .slice(0,3)
 
-const projects = (await getCollection("projects"))
-  .filter(project => !project.data.draft)
-  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
-  .slice(0,3)
-
+// @spec JRN-001 JRN-003 JRN-005
 ---
 
 <PageLayout title="Home" description={SITE.DESCRIPTION}>
   <Introduction />
   <div class="journal-wrap">
-    <section class="journal-section">
-      <h2><a href="/projects/">Projects</a></h2>
-      <ul>{projects.map(project => <li><ArrowCard entry={project} /></li>)}</ul>
-    </section>
-    <section class="journal-section">
+    <div class="journal-section featured">
+      <FeaturedProjects />
+    </div>
+    <div class="journal-section writing">
       <h2><a href="/blog/">Recent posts</a></h2>
       <ul>{posts.map(post => <li><ArrowCard entry={post} /></li>)}</ul>
-    </section>
+    </div>
+    <div class="journal-section">
+      <Community />
+    </div>
   </div>
 </PageLayout>
+
+<style>
+  .featured { padding-top: 22px; }
+  .journal-section + .journal-section { border-top: 1px solid var(--rule); }
+  .writing { padding-block: 25px 26px; }
+  @media (min-width: 920px) { .featured { padding-top: 24px; } }
+  @media (max-width: 520px) {
+    .featured { padding-top: 15px; }
+    .writing { padding-block: 20px 22px; }
+  }
+</style>

@@ -168,7 +168,7 @@ class Search(Journal):
         page = self.visit("/search/", width=390)
         field = page.get_by_role("searchbox")
         field.fill("LLMUSAGE_INSTALL_DIR")
-        result = page.locator(f'main a[href="{ESSAY}"]')
+        result = page.locator(f'li[data-article] a[href="{ESSAY}"]')
         expect(result).to_be_visible()
         expect(result).to_contain_text(re.compile("LLMUSAGE_INSTALL_DIR", re.I))
         expect(result.locator("mark").first).to_be_visible()
@@ -225,7 +225,7 @@ class Search(Journal):
         field.fill("archived_sessions")
         self.assertEqual(len(pending), 1)
         pending[0].fallback()
-        expect(page.locator(f'main a[href="{ESSAY}"]')).to_be_visible()
+        expect(page.locator(f'li[data-article] a[href="{ESSAY}"]')).to_be_visible()
         expect(page.locator(f'main a[href="{BIRTHDAY}"]')).not_to_be_visible()
 
     # @spec JRN-004
@@ -240,7 +240,7 @@ class Search(Journal):
             pending[0].fallback()
         self.assertTrue(response.value.ok)
         expect(page.get_by_role("searchbox")).to_have_value("")
-        expect(page.locator(f'main a[href="{ESSAY}"]')).to_be_visible()
+        expect(page.locator(f'li[data-article] a[href="{ESSAY}"]')).to_be_visible()
         expect(page.locator(f'main a[href="{BIRTHDAY}"]')).to_be_visible()
 
     # @spec JRN-004
@@ -252,7 +252,7 @@ class Search(Journal):
         retry = page.get_by_role("button", name=re.compile("retry", re.I))
         expect(retry).to_be_visible()
         self.capture(page, "search-retry")
-        expect(page.locator(f'main a[href="{ESSAY}"]')).to_be_visible()
+        expect(page.locator(f'li[data-article] a[href="{ESSAY}"]')).to_be_visible()
         field.fill("Kojagrat Poornima")
         retry.click()
         expect(page.locator(f'main a[href="{BIRTHDAY}"]')).to_be_visible()
@@ -302,7 +302,8 @@ class Integration(Journal):
                     else:
                         expect(page.get_by_role("searchbox")).to_be_visible()
                         page.get_by_role("searchbox").fill("33 koti")
-                        expect(page.get_by_text("33Koti", exact=True).first).to_be_visible()
+                        expect(page.get_by_role("region", name="Project catalogue").get_by_role(
+                            "heading", name="33Koti", exact=True)).to_be_visible()
 
     # @spec JRN-002 JRN-007
     def test_story_back_and_resume_clear_the_header(self):

@@ -151,6 +151,8 @@ const slides = features.flatMap(({ id, category, copy, detail }) => {
 
 <style>
   .slides {
+    /* Keep the off-screen link context inside the native scroll area without JavaScript. */
+    position: relative;
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: 100%;

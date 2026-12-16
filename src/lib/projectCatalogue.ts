@@ -15,6 +15,11 @@ export type Project = Category & {
   actions: Action[]
 }
 
+// @spec JRN-008
+export function hasProjectPage({ id, href }: Project) {
+  return href === `/projects/${id}/`
+}
+
 type LinkProject = Category & {
   title: string
   summary: string

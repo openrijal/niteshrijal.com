@@ -8,7 +8,7 @@ import ProjectLink from "@components/projects/ProjectLink.astro"
 import ProjectZoom from "@components/projects/ProjectZoom.astro"
 import SpecEditor from "@components/projects/SpecEditor.astro"
 import { projectIndex, publishedArticleLinks } from "@lib/journalProjects"
-import { familyPosts, parentsGitHub, pasaGitHub, type Project } from "@lib/projectCatalogue"
+import { familyPosts, hasProjectPage, parentsGitHub, pasaGitHub, type Project } from "@lib/projectCatalogue"
 
 // @spec specs/journal-projects.md#public-index
 export async function getStaticPaths() {
@@ -16,7 +16,7 @@ export async function getStaticPaths() {
     getCollection("projects", ({ data }) => !data.draft),
     projectIndex(),
   ])
-  const pages = projects.filter(({ id, href }) => href === `/projects/${id}/`)
+  const pages = projects.filter(hasProjectPage)
   const family = projects.filter(({ id }) => id === "crafty-hands" || id === "helloguru")
   return pages.map((project, index) => ({
     params: { slug: project.id },
@@ -53,7 +53,7 @@ const hasNarrationPost = parents && (await publishedArticleLinks()).has(familyPo
     <div class="page">
       <div class="category">{kind}</div>
       <h1>{title}</h1>
-      {date && <time datetime={date.toISOString()}>{date.toLocaleDateString("en-US", { dateStyle: "long" })}</time>}
+      {date && <time datetime={date.toISOString()}>{date.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}</time>}
       {spec && (
         <>
           <p class="intro">When the first draft of a feature lives in a developer’s terminal, who gets to point out that we’re building the wrong thing?</p>

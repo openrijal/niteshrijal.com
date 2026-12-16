@@ -1,6 +1,6 @@
 ---
 import PageLayout from "@layouts/PageLayout.astro"
-import ProjectLink from "@components/projects/ProjectLink.astro"
+import ProjectRow from "@components/projects/ProjectRow.astro"
 import SelectedProjects from "@components/projects/SelectedProjects.astro"
 import { projectIndex } from "@lib/journalProjects"
 import { groups } from "@lib/projectCatalogue"
@@ -45,22 +45,7 @@ const audiences = groups.filter(group => projects.some(project => project.group 
       </div>
       <p role="status" aria-atomic="true">{projects.length} projects</p>
       <ul>
-        {projects.map(({ title, summary, href, tags, group, kind, actions }) => (
-          <li data-group={group} data-tags={tags.join(" ")}>
-            <div>
-              <div class="kind">{kind}</div>
-              <h2><a href={href}>{title}</a></h2>
-              <p>{summary}</p>
-            </div>
-            <div class="actions">
-              {actions.map(action => (
-                <ProjectLink href={action.href} context={action.label.includes(title) ? undefined : title}>
-                  {action.label}
-                </ProjectLink>
-              ))}
-            </div>
-          </li>
-        ))}
+        {projects.map(project => <ProjectRow {project} />)}
       </ul>
       <div class="empty" hidden>
         <h2>No matches</h2>
@@ -85,8 +70,7 @@ const audiences = groups.filter(group => projects.some(project => project.group 
   const views = root.querySelectorAll<HTMLAnchorElement>("nav a[data-view]")
   const rows = Array.from(catalogue.querySelectorAll("li"), row => {
     const group = row.dataset.group!
-    const owner = group === "Personal tools" ? "@openrijal" : ""
-    const text = [group, owner, row.dataset.tags, row.firstElementChild?.textContent].join(" ")
+    const text = [row.dataset.terms, row.firstElementChild?.textContent].join(" ")
     return { row, text, group }
   })
   let group = ""
@@ -169,7 +153,7 @@ const audiences = groups.filter(group => projects.some(project => project.group 
   nav { gap: 18px; font-size: 15px; white-space: nowrap; }
   nav a { padding-block: 6px; min-height: 40px; color: var(--quiet); border-bottom: 2px solid transparent; }
   nav a[aria-current] { color: var(--link); border-color: currentColor; font-weight: 700; }
-  nav a:hover, h2 a:hover, [data-clear]:hover { text-decoration: underline; text-underline-offset: 4px; }
+  nav a:hover, [data-clear]:hover { text-decoration: underline; text-underline-offset: 4px; }
   .show-all { gap: 17px; border-top: 1px solid var(--rule); padding: 22px 0; color: var(--quiet); font-size: 15px; text-wrap: pretty; }
   .show-all a {
     display: inline-flex;
@@ -210,7 +194,7 @@ const audiences = groups.filter(group => projects.some(project => project.group 
   }
   .groups button:hover { border-color: var(--link); }
   .groups button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--base); }
-  .kind, [role="status"] {
+  [role="status"] {
     margin-bottom: 6px;
     font: 400 11px/1.4 var(--ui);
     letter-spacing: .035em;
@@ -218,21 +202,9 @@ const audiences = groups.filter(group => projects.some(project => project.group 
     color: var(--quiet);
   }
   [role="status"] { padding-top: 20px; }
-  li:not([hidden]) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    padding-block: 15px;
-    gap: 12px;
-    border-top: 1px solid var(--rule);
-    overflow-wrap: anywhere;
-  }
-  h2 { color: var(--ink); font: 400 clamp(21px, 3.1vw, 26px)/1.17 var(--title); letter-spacing: -.025em; }
-  p { font: 15px/1.45 var(--ui); max-width: 52ch; margin-top: 3px; color: var(--body); text-wrap: pretty; }
-  .actions { display: grid; gap: 3px; max-width: 174px; justify-items: end; }
-  .actions :global(a) { min-height: 29px; text-align: right; }
   .empty { padding: 24px 0; }
-  .empty h2 { font-size: 28px; margin: 7px 0; }
+  .empty h2 { font: 400 28px/1.17 var(--title); letter-spacing: -.025em; margin: 7px 0; }
+  .empty p { font: 15px/1.45 var(--ui); max-width: 52ch; color: var(--body); }
   .empty button { margin-top: 9px; font-weight: 700; }
   @media (max-width: 580px) {
     .heading { gap: 12px; margin-bottom: 13px; }
@@ -240,10 +212,6 @@ const audiences = groups.filter(group => projects.some(project => project.group 
     nav { gap: 13px; font-size: 14px; }
     .show-all { flex-direction: column-reverse; align-items: flex-start; gap: 11px; }
     .groups button { font-size: 13px; padding: 4px 10px; min-height: 34px; }
-    li:not([hidden]) { display: block; padding-block: 14px 8px; }
-    li p { font-size: 15.5px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 0 14px; max-width: none; margin-top: 3px; }
-    .actions :global(a) { text-align: left; }
   }
   @media (max-width: 354px) {
     h1 { font-size: 33px; }
