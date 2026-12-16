@@ -32,10 +32,12 @@ const audiences = groups.filter(group => projects.some(project => project.group 
     <section id="catalogue" aria-label="Project catalogue">
       <div class="tools" hidden>
         <div class="searchbar">
-          <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round">
-            <circle cx="10.5" cy="10.5" r="6.8" /><path d="m16 16 5.5 5.5" />
-          </svg>
-          <input type="search" aria-label="Search this project index" placeholder="Search this project index" autocomplete="off" />
+          <label>
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round">
+              <circle cx="10.5" cy="10.5" r="6.8" /><path d="m16 16 5.5 5.5" />
+            </svg>
+            <input type="search" aria-label="Search this project index" placeholder="Search this project index" autocomplete="off" />
+          </label>
           <button type="button" data-clear hidden>Clear</button>
         </div>
         <div role="group" aria-label="Filter by group" class="groups">
@@ -171,15 +173,16 @@ const audiences = groups.filter(group => projects.some(project => project.group 
   .searchbar {
     gap: 12px;
     min-height: 48px;
-    padding: 9px 14px;
+    padding: 2px 14px;
     margin-bottom: 13px;
     border-radius: 8px;
     border: 1px solid color-mix(in srgb, var(--quiet) 65%, var(--base));
     background: var(--box);
   }
   .searchbar:focus-within { outline: 2px solid var(--link); outline-offset: 1px; }
+  .searchbar label { display: flex; align-items: center; gap: inherit; flex: 1; min-width: 0; cursor: text; }
   .searchbar svg { flex: none; color: var(--quiet); }
-  .searchbar input { outline: none; flex: 1; min-width: 0; font-size: 16px; border: 0; padding: 0; background: none; }
+  .searchbar input { outline: none; flex: 1; min-width: 0; min-height: 42px; font-size: 16px; border: 0; padding: 0; background: none; }
   .searchbar input::placeholder { color: var(--quiet); }
   button { cursor: pointer; }
   [data-clear] { min-height: 30px; font-size: 14px; color: var(--link); }
