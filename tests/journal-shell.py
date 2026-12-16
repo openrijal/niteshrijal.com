@@ -1,0 +1,219 @@
+"""Exercise the production Journal with Python Playwright and Chromium."""
+
+import os
+import re
+import unittest
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from playwright.sync_api import expect, sync_playwright
+
+BASE = os.getenv("JOURNAL_URL", "http://127.0.0.1:4351")
+BIRTHDAY = "/blog/why-my-birthday-is-my-own-personal-floating-holiday/"
+ESSAY = "/blog/introducing-llmusage/"
+FAMILY = "/projects/parents-in-tech/"
+expect.set_options(timeout=3000)
+
+
+class Journal(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+
+    def visit(self, path="/", width=1280, **options):
+        context = self.browser.new_context(base_url=BASE, viewport={"width": width, "height": 844}, **options)
+        self.addCleanup(context.close)
+        page = context.new_page()
+        page.set_default_timeout(3500)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        self.addCleanup(self.assertEqual, errors, [])
+        response = page.goto(path)
+        self.assertEqual(response.status, 200)
+        return page
+
+
+class Shell(Journal):
+    # @spec JRN-001 JRN-002
+    def test_static_navigation_and_intro(self):
+        for width in (320, 390, 768, 1440):
+            with self.subTest(width=width):
+                page = self.visit(width=width, java_script_enabled=False)
+                header = page.get_by_role("banner")
+                self.assertEqual(header.locator("nav a").all_inner_texts(), ["Home", "Projects", "Blog", "Career"])
+                for url in ("/", "/projects/", "/blog/", "/career/", "/story/", "/search/", "/rss.xml"):
+                    expect(header.locator(f'a[href="{url}"]').first).to_be_visible()
+                expect(header.get_by_role("link", name=re.compile("résumé", re.I))).to_have_attribute(
+                    "href", re.compile("^https://drive.google.com/file/d/"))
+                expect(header.locator("nav [aria-current=page]")).to_have_text("Home")
+                intro = page.get_by_role("main")
+                expect(intro.get_by_role("heading", level=1)).to_contain_text("Nitesh Rijal")
+                expect(intro.locator("p").first).to_contain_text("Staff Engineer")
+                expect(intro.locator('a[href="/story/"]').first).to_be_visible()
+                expect(intro.locator(f'a[href="{FAMILY}"]').first).to_be_visible()
+                expect(intro.get_by_role("link", name=re.compile("full moon", re.I)).first).to_have_attribute("href", BIRTHDAY)
+                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
+                for url in ("/legal/privacy/", "/legal/terms/", "mailto:namaste@niteshrijal.com"):
+                    expect(page.locator(f'footer a[href="{url}"]')).to_be_visible()
+
+    # @spec JRN-002
+    def test_keyboard_theme_and_persistence(self):
+        page = self.visit(width=390, color_scheme="light", reduced_motion="reduce")
+        page.keyboard.press("Tab")
+        expect(page.get_by_role("link", name="Skip to content")).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("main")).to_be_focused()
+        theme = page.get_by_role("button", name=re.compile("light and dark", re.I))
+        expect(theme).to_have_attribute("aria-pressed", "false")
+        theme.press("Enter")
+        page.locator('header a[href="/blog/"]').click()
+        expect(page.locator("header nav [aria-current=page]")).to_have_text("Blog")
+        expect(theme).to_have_attribute("aria-pressed", "true")
+        self.assertEqual(page.locator("html").evaluate("e => getComputedStyle(e).colorScheme"), "dark")
+        page.keyboard.press("/")
+        expect(page).to_have_url(BASE + "/search/")
+        expect(page.get_by_role("searchbox")).to_be_focused()
+        page.keyboard.type("a/b")
+        expect(page.get_by_role("searchbox")).to_have_value("a/b")
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("searchbox")).to_have_value("")
+        page.keyboard.press("Escape")
+        expect(page).to_have_url(BASE + "/blog/")
+
+    # @spec JRN-002
+    def test_storage_denied_and_reduced_motion(self):
+        page = self.visit(color_scheme="dark", reduced_motion="reduce")
+        page.add_init_script("""Object.defineProperty(window, 'localStorage', {
+            get() { throw new DOMException('Access denied', 'SecurityError') }
+        })""")
+        page.reload()
+        theme = page.get_by_role("button", name=re.compile("light and dark", re.I))
+        expect(theme).to_have_attribute("aria-pressed", "true")
+        theme.click()
+        expect(theme).to_have_attribute("aria-pressed", "false")
+        self.assertFalse(page.locator("main").evaluate("e => e.getAnimations({subtree:true}).some(a => a.playState === 'running')"))
+        page.keyboard.press("Control+k")
+        expect(page.get_by_role("searchbox")).to_be_focused()
+
+
+class Search(Journal):
+    # @spec JRN-004
+    def test_static_directory(self):
+        page = self.visit("/search/", java_script_enabled=False)
+        for url in (ESSAY, BIRTHDAY, FAMILY):
+            expect(page.locator(f'main a[href="{url}"]').first).to_be_visible()
+
+    # @spec JRN-004
+    def test_body_search_and_return(self):
+        page = self.visit("/search/", width=390)
+        field = page.get_by_role("searchbox")
+        field.fill("LLMUSAGE_INSTALL_DIR")
+        result = page.locator(f'main a[href="{ESSAY}"]')
+        expect(result).to_be_visible()
+        expect(result).to_contain_text(re.compile("LLMUSAGE_INSTALL_DIR", re.I))
+        expect(page.locator(f'main a[href="{BIRTHDAY}"]')).not_to_be_visible()
+        self.assertEqual(parse_qs(urlparse(page.url).query)["q"], ["LLMUSAGE_INSTALL_DIR"])
+        result.click()
+        expect(page).to_have_url(BASE + ESSAY)
+        page.go_back()
+        expect(field).to_have_value("LLMUSAGE_INSTALL_DIR")
+        expect(result).to_be_visible()
+        field.fill("some-no-results-query-94607")
+        expect(page.get_by_role("heading", name="No matches")).to_be_visible()
+        page.get_by_role("button", name="Clear", exact=True).click()
+        expect(field).to_be_focused()
+        expect(page.locator(f'main a[href="{BIRTHDAY}"]')).to_be_visible()
+        self.assertNotIn("q", parse_qs(urlparse(page.url).query))
+
+    # @spec JRN-004
+    def test_slow_index_uses_current_query(self):
+        page = self.visit("/search/")
+        pending = []
+        page.route("**/blog-index.json", lambda route: pending.append(route))
+        field = page.get_by_role("searchbox")
+        with page.expect_request("**/blog-index.json"):
+            field.fill("Kojagrat")
+        field.fill("archived_sessions")
+        self.assertEqual(len(pending), 1)
+        pending[0].continue_()
+        expect(page.locator(f'main a[href="{ESSAY}"]')).to_be_visible()
+        expect(page.locator(f'main a[href="{BIRTHDAY}"]')).not_to_be_visible()
+
+    # @spec JRN-004
+    def test_clear_during_loading_restores_directory(self):
+        page = self.visit("/search/")
+        pending = []
+        page.route("**/blog-index.json", lambda route: pending.append(route))
+        with page.expect_request("**/blog-index.json"):
+            page.get_by_role("searchbox").fill("Kojagrat")
+        page.get_by_role("button", name="Clear", exact=True).click()
+        with page.expect_response("**/blog-index.json"):
+            pending[0].continue_()
+        expect(page.get_by_role("searchbox")).to_have_value("")
+        expect(page.locator(f'main a[href="{ESSAY}"]')).to_be_visible()
+        expect(page.locator(f'main a[href="{BIRTHDAY}"]')).to_be_visible()
+
+    # @spec JRN-004
+    def test_failed_index_still_searches_then_retries(self):
+        page = self.visit("/search/")
+        page.route("**/blog-index.json", lambda route: route.fulfill(status=503), times=1)
+        field = page.get_by_role("searchbox")
+        field.fill("llmusage")
+        retry = page.get_by_role("button", name=re.compile("retry", re.I))
+        expect(retry).to_be_visible()
+        expect(page.locator(f'main a[href="{ESSAY}"]')).to_be_visible()
+        field.fill("Kojagrat Poornima")
+        retry.click()
+        expect(page.locator(f'main a[href="{BIRTHDAY}"]')).to_be_visible()
+        expect(retry).to_be_hidden()
+
+
+class Integration(Journal):
+    # @spec JRN-003 JRN-005 JRN-006
+    def test_home_journeys(self):
+        page = self.visit(width=390, has_touch=True)
+        headings = page.locator("main h2").all_inner_texts()
+        self.assertEqual(headings[:3], ["What I’m building", "From the blog", "Community"])
+        page.get_by_role("link", name=re.compile("full moon", re.I)).first.tap()
+        expect(page).to_have_url(BASE + BIRTHDAY)
+        page.go_back()
+        page.get_by_role("link", name=re.compile("Nepal Open Source Klub")).first.tap()
+        expect(page).to_have_url(BASE + "/story/")
+        page.go_back()
+        page.get_by_role("link", name="Parents in Tech", exact=True).first.tap()
+        expect(page).to_have_url(BASE + FAMILY)
+
+    # @spec JRN-004 JRN-005
+    def test_mixed_results_and_query_link(self):
+        page = self.visit("/search/?q=balakatha")
+        expect(page.get_by_role("searchbox")).to_have_value("balakatha")
+        expect(page.locator('main a[href^="/projects/parents-in-tech/"]').first).to_be_visible()
+        expect(page.locator('main a[href="/blog/balakatha-multi-agent-workflows/"]')).to_be_visible()
+        page.get_by_role("searchbox").fill("SpecPasa")
+        expect(page.locator('main a[href="/projects/specpasa/"]').first).to_be_visible()
+
+    # @spec JRN-007 JRN-008
+    def test_work_redirect_and_metadata(self):
+        rules = Path("dist/_redirects").read_text().splitlines()
+        for url in ("/work", "/work/"):
+            self.assertIn([url, "/career/", "301"], [line.split() for line in rules])
+            page = self.visit(url)
+            expect(page).to_have_url(BASE + "/career/")
+        for url in ("/career/", "/story/", BIRTHDAY, "/legal/terms/", "/projects/specpasa/", "/search/"):
+            page = self.visit(url)
+            canonical = "https://niteshrijal.com" + url
+            expect(page.locator('link[rel="canonical"]')).to_have_attribute("href", canonical)
+            expect(page.locator('meta[property="og:url"]')).to_have_attribute("content", canonical)
+            expect(page.locator('meta[property="og:image"]')).to_have_attribute("content", re.compile("^https://niteshrijal.com/"))
+            expect(page.locator('meta[property="og:type"]')).to_have_attribute("content", "article" if url == BIRTHDAY else "website")
+            expect(page.get_by_role("heading", level=1)).to_have_count(1)
+
+
+if __name__ == "__main__":
+    unittest.main()

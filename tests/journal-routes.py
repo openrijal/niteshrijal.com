@@ -1,0 +1,99 @@
+"""Validate links and publishing outputs on the built site with the standard library."""
+
+import json
+import re
+import unittest
+import xml.etree.ElementTree as XML
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import unquote, urljoin, urlparse
+
+SITE = "https://niteshrijal.com"
+DIST = Path("dist")
+
+
+class Document(HTMLParser):
+    def __init__(self, path):
+        super().__init__()
+        self.links = []
+        self.anchors = set()
+        self.canonical = []
+        self.feeds = []
+        self.markup = path.read_text()
+        self.feed(self.markup)
+
+    def handle_starttag(self, tag, pairs):
+        attrs = dict(pairs)
+        if "id" in attrs:
+            self.anchors.add(attrs["id"])
+        if tag in ("a", "link") and "href" in attrs:
+            self.links.append(attrs["href"])
+        if tag in ("img", "script", "source") and "src" in attrs:
+            self.links.append(attrs["src"])
+        if tag == "link" and attrs.get("rel") == "canonical":
+            self.canonical.append(attrs["href"])
+        if tag == "link" and attrs.get("type") == "application/rss+xml":
+            self.feeds.append(attrs["href"])
+
+
+def collection_paths():
+    for collection in ("blog", "projects"):
+        root = Path("src/content", collection)
+        for source in root.rglob("*"):
+            if source.suffix not in (".md", ".mdx"):
+                continue
+            slug = source.relative_to(root).with_suffix("").as_posix().removesuffix("/index")
+            frontmatter = source.read_text().split("---", 2)[1]
+            yield f"/{collection}/{slug}/", bool(re.search(r"(?mi)^draft:\s*true\b", frontmatter))
+
+
+# @spec JRN-008
+class Publishing(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.docs = {"/" + str(p.parent.relative_to(DIST)).strip(".") + ("/" if p.parent != DIST else ""): Document(p)
+                    for p in DIST.rglob("index.html")}
+
+    def test_every_published_route_has_one_canonical_url(self):
+        urls = [loc.text for loc in XML.parse(DIST / "sitemap.xml").findall(".//{*}loc")]
+        self.assertCountEqual(urls, [SITE + path for path in self.docs if path != "/work/"])
+        self.assertTrue({"/", "/search/", "/blog/", "/projects/", "/career/", "/story/",
+                         "/legal/terms/", "/legal/privacy/", "/projects/specpasa/"} <= self.docs.keys())
+        self.assertIn(f"Sitemap: {SITE}/sitemap.xml", (DIST / "robots.txt").read_text())
+        for path, doc in self.docs.items():
+            if path != "/work/":
+                self.assertEqual(doc.canonical, [SITE + path], path)
+                self.assertEqual(doc.feeds, [SITE + "/rss.xml"], path)
+
+    def test_links_and_assets_resolve(self):
+        for path, doc in self.docs.items():
+            for href in doc.links:
+                url = urlparse(urljoin(SITE + path, href))
+                if url.hostname != "niteshrijal.com":
+                    continue
+                target = unquote(url.path)
+                if (DIST / target.lstrip("/")).is_file():
+                    continue
+                page = target.rstrip("/") + "/"
+                self.assertIn(page, self.docs.keys(), f"Broken link {path} => {href}")
+                if url.fragment:
+                    self.assertIn(unquote(url.fragment), self.docs[page].anchors, f"Broken anchor {path} => {href}")
+
+    def test_published_collections_match_feed_and_search(self):
+        paths = dict(collection_paths())
+        feed = [node.text for node in XML.parse(DIST / "rss.xml").findall("./channel/item/link")]
+        self.assertCountEqual(feed, [SITE + path for path, draft in paths.items() if not draft])
+        articles = json.loads((DIST / "blog-index.json").read_text())
+        self.assertCountEqual([row["href"] for row in articles],
+                              [path for path, draft in paths.items() if path.startswith("/blog/") and not draft])
+        for path, draft in paths.items():
+            self.assertEqual(path in self.docs, not draft, path)
+            if draft:
+                for doc in self.docs.values():
+                    self.assertNotIn(path, doc.markup)
+            else:
+                self.assertIn(path, self.docs["/search/"].links)
+
+
+if __name__ == "__main__":
+    unittest.main()
