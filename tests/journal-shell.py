@@ -278,10 +278,31 @@ class Integration(Journal):
     def test_mixed_results_and_query_link(self):
         page = self.visit("/search/?q=balakatha")
         expect(page.get_by_role("searchbox")).to_have_value("balakatha")
-        expect(page.locator('main a[href^="/projects/parents-in-tech/"]').first).to_be_visible()
-        expect(page.locator('main a[href="/blog/balakatha-multi-agent-workflows/"]')).to_be_visible()
+        projects = page.locator('[data-kind="project"]')
+        expect(projects.locator('a[href^="/projects/parents-in-tech/"]').first).to_be_visible()
+        expect(projects.locator('a[href^="https://balakatha.app/stories/"]').first).to_be_visible()
+        expect(projects.locator('a[href^="/blog/"]').first).to_be_visible()
+        expect(page.locator('[data-kind="article"] a[href="/blog/balakatha-multi-agent-workflows/"]')).to_be_visible()
         page.get_by_role("searchbox").fill("SpecPasa")
         expect(page.locator('main a[href="/projects/specpasa/"]').first).to_be_visible()
+
+    # @spec JRN-002 JRN-005
+    def test_project_controls_clear_the_header(self):
+        for width in (390, 1440):
+            with self.subTest(width=width):
+                page = self.visit("/projects/", width=width, has_touch=True)
+                mast = page.get_by_role("banner").bounding_box()
+                for name in (re.compile(r"^All \d+$"), "Selected"):
+                    choice = page.get_by_role("main").get_by_text(name, exact=True).first
+                    expect(choice).to_be_visible()
+                    self.assertGreaterEqual(choice.bounding_box()["y"], mast["y"] + mast["height"])
+                    choice.tap()
+                    if name == "Selected":
+                        expect(page.get_by_role("heading", name="For families")).to_be_visible()
+                    else:
+                        expect(page.get_by_role("searchbox")).to_be_visible()
+                        page.get_by_role("searchbox").fill("33 koti")
+                        expect(page.get_by_text("33Koti", exact=True).first).to_be_visible()
 
     # @spec JRN-002 JRN-007
     def test_story_back_and_resume_clear_the_header(self):

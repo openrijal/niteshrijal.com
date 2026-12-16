@@ -99,6 +99,15 @@ class Publishing(unittest.TestCase):
                 if url.fragment:
                     self.assertIn(unquote(url.fragment), self.docs[page].anchors, f"Broken anchor {path} => {href}")
 
+    # @spec JRN-003 JRN-005 JRN-006
+    def test_family_updates_link_directly_to_both_sources(self):
+        for path in ("/", "/projects/parents-in-tech/", "/blog/introducing-parents-in-tech/",
+                     "/blog/cloudflare-adlc-balakatha-workflow-factory/", "/blog/balakatha-multi-agent-workflows/"):
+            with self.subTest(path=path):
+                links = self.docs[path].links
+                for post in ("7350197987383394306", "2132974102176584092"):
+                    self.assertEqual(sum(post in href for href in links), 1, f"Missing or repeated update {post}")
+
     def test_published_collections_match_feed_and_search(self):
         paths = dict(collection_paths())
         feed = [node.text for node in XML.parse(DIST / "rss.xml").findall("./channel/item/link")]
