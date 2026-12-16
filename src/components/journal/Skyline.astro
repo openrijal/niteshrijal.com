@@ -1,7 +1,9 @@
 ---
 import { journalSky } from "@lib/journalSky"
+import { publishedEntry } from "@lib/journalLinks"
 
-// @spec JRN-001
+// @spec JRN-001 JRN-008
+const birthday = await publishedEntry("blog", "why-my-birthday-is-my-own-personal-floating-holiday")
 const { stars, peaks, ridge, valley, city, towers, village, trees, land, lights } = journalSky()
 const route = "M214 100 Q533 -60 914 79"
 ---
@@ -9,12 +11,12 @@ const route = "M214 100 Q533 -60 914 79"
 <div class="stars" aria-hidden="true">
   {stars.map(style => <i style={style} />)}
 </div>
-<a
-  class="luna"
-  href="/blog/why-my-birthday-is-my-own-personal-floating-holiday/"
-  title="Why my birthday follows the moon"
-  aria-label="Read about my birthday and the full moon"
-><span></span></a>
+{birthday ? (
+  <a class="luna" href={birthday.href} title="Why my birthday follows the moon"
+    aria-label="Read about my birthday and the full moon"><span></span></a>
+) : (
+  <span class="luna" aria-hidden="true"><span></span></span>
+)}
 <div class="ridge">
   <svg viewBox="0 0 1200 185" aria-hidden="true" preserveAspectRatio="none" fill="none">
     <path fill="var(--land1)" d={peaks} />
@@ -156,7 +158,7 @@ const route = "M214 100 Q533 -60 914 79"
     opacity: 0;
     transition: opacity .24s ease;
   }
-  .luna:hover span::after { opacity: 1; }
+  a.luna:hover span::after { opacity: 1; }
   .ridge {
     position: relative;
     width: 100%;
@@ -195,7 +197,7 @@ const route = "M214 100 Q533 -60 914 79"
   .storyway span[aria-hidden] { display: inline-block; padding-left: 3px; transition: transform 170ms var(--out); }
   .storyway:hover { background: var(--top); }
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .luna:hover span { transform: scale(1.07); }
+    a.luna:hover span { transform: scale(1.07); }
     .storyway:hover span[aria-hidden] { transform: translateX(3px); }
   }
   @media (min-width: 920px) {

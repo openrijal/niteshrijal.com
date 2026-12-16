@@ -2,13 +2,13 @@
 // @spec specs/journal-career.md#jc-2
 // @spec specs/journal-career.md#jc-3
 import { getCollection, render } from "astro:content"
+import { RESUME_URL } from "@consts"
 import PageLayout from "@layouts/PageLayout.astro"
 import JourneyLink from "@components/career/JourneyLink.astro"
 import RelatedSection from "@components/career/RelatedSection.astro"
 import TimelineEntry from "@components/career/TimelineEntry.astro"
-import { NCIT_COURSE_URL, NOSK_URL, PARENTS_PROJECTS_URL, publishedEntry } from "@lib/journalCareer"
+import { NCIT_COURSE_URL, NOSK_URL, PARENTS_PROJECTS_URL, publishedEntry } from "@lib/journalLinks"
 
-const RESUME_URL = "https://drive.google.com/file/d/1-mjqEv-7mQEDvgD5j631XiAfAmseUL8c/view?usp=sharing"
 const [work, parents] = await Promise.all([
   getCollection("work", ({ data }) => !data.draft),
   publishedEntry("projects", "parents-in-tech"),

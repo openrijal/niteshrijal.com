@@ -1,5 +1,9 @@
 ---
 import Skyline from "@components/journal/Skyline.astro"
+import { PARENTS_PROJECTS_URL, publishedEntry } from "@lib/journalLinks"
+
+// @spec JRN-001 JRN-008
+const family = await publishedEntry("projects", "parents-in-tech")
 ---
 
 <section class="hero" aria-labelledby="intro-heading">
@@ -7,7 +11,7 @@ import Skyline from "@components/journal/Skyline.astro"
     <h1 id="intro-heading">Namaste, I’m <em>Nitesh Rijal.</em></h1>
     <p>
       I’m a Staff Engineer and a builder at heart. As a student, I founded <a href="/story/">Nepal Open Source Klub</a> so the next class could build on our code.
-      Now I make apps for kids with <a href="/projects/parents-in-tech/">Parents in Tech</a>.
+      Now I make apps for kids with <a href={family?.href ?? PARENTS_PROJECTS_URL}>Parents in Tech</a>.
     </p>
   </div>
   <Skyline />

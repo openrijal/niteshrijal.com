@@ -19,12 +19,6 @@ export const PROJECTS: Page = {
   DESCRIPTION: "Projects for families, developer tools, experiments and community work.",
 }
 
-// Work Page
-export const WORK: Page = {
-  TITLE: "Work",
-  DESCRIPTION: "Places I have worked.",
-}
-
 // Search Page
 export const SEARCH: Page = {
   TITLE: "Search",
