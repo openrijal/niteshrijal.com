@@ -1,19 +1,16 @@
 ---
-import { getCollection } from "astro:content"
+import { publishedPosts } from "@lib/journalPosts"
 import PageLayout from "@layouts/PageLayout.astro"
 import Search from "@components/Search.astro"
 import { projectIndex } from "@lib/journalProjects"
 import { SEARCH } from "@consts"
 
-const [posts, projects] = await Promise.all([
-  getCollection("blog", ({ data }) => !data.draft),
-  projectIndex(),
-])
-const rows = posts
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
-  .map(({ id, collection, data }) => ({ ...data, id, group: "", href: `/${collection}/${id}/` }))
+// @spec JRN-004 WRITING-003
+const [published, projects] = await Promise.all([publishedPosts(), projectIndex()])
+const posts = published.map(({ id, title, summary, date, tags, href, group }) =>
+  ({ id, title, summary, date, tags, href, group }))
 ---
 
 <PageLayout title={SEARCH.TITLE} description={SEARCH.DESCRIPTION}>
-  <Search {projects} posts={rows} />
+  <Search {projects} {posts} />
 </PageLayout>

@@ -1,16 +1,10 @@
 ---
-import { getCollection } from "astro:content"
 import PageLayout from "@layouts/PageLayout.astro"
-import ArrowCard from "@components/ArrowCard"
+import HomeWriting from "@components/blog/HomeWriting.astro"
 import Introduction from "@components/journal/Introduction.astro"
 import FeaturedProjects from "@components/projects/FeaturedProjects.astro"
 import Community from "@components/projects/Community.astro"
 import { SITE } from "@consts"
-
-const posts = (await getCollection("blog"))
-  .filter(post => !post.data.draft)
-  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
-  .slice(0,3)
 
 // @spec JRN-001 JRN-003 JRN-005
 ---
@@ -22,8 +16,7 @@ const posts = (await getCollection("blog"))
       <FeaturedProjects />
     </div>
     <div class="journal-section writing">
-      <h2><a href="/blog/">Recent posts</a></h2>
-      <ul>{posts.map(post => <li><ArrowCard entry={post} /></li>)}</ul>
+      <HomeWriting />
     </div>
     <div class="journal-section">
       <Community />

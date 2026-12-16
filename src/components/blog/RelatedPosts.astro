@@ -1,4 +1,5 @@
 ---
+import ParentUpdates from "@components/projects/ParentUpdates.astro"
 import { birthday, type Post } from "@lib/journalPosts"
 import { formatDate } from "@lib/utils"
 
@@ -43,6 +44,7 @@ const [section, label, href] = isFamily ? ["Parents in Tech", "Explore", "/proje
       <span aria-hidden="true">→</span>
     </a>
   ))}
+  {isFamily && <ParentUpdates />}
 </section>
 
 <style>
