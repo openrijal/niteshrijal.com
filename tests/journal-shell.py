@@ -188,6 +188,33 @@ class Search(Journal):
         self.assertNotIn("q", parse_qs(urlparse(page.url).query))
 
     # @spec JRN-004
+    def test_return_to_a_late_full_text_result(self):
+        page = self.visit("/search/?q=the", width=390)
+        expect(page.locator("#search-status")).to_have_text(re.compile(r"^\d+ matches$"))
+        page.evaluate("history.replaceState({...history.state, other: 42}, '')")
+        rows = page.locator("li[data-article] a:visible")
+        self.assertGreater(rows.count(), 5)
+        target = rows.nth(-3)
+        href = target.get_attribute("href")
+        target.scroll_into_view_if_needed()
+        target.focus()
+        offset = target.bounding_box()["y"]
+        self.assertGreater(page.evaluate("scrollY"), 0)
+        target.press("Enter")
+        expect(page).to_have_url(BASE + href)
+        pending = []
+        page.route("**/blog-index.json", lambda route: pending.append(route))
+        with page.expect_request("**/blog-index.json"):
+            page.go_back()
+        expect(page.get_by_role("searchbox")).to_have_value("the")
+        self.assertEqual(page.evaluate("history.state.other"), 42)
+        self.assertEqual(len(pending), 1)
+        pending[0].fallback()
+        returned = page.locator(f'li[data-article] a[href="{href}"]')
+        expect(returned).to_be_focused()
+        self.assertAlmostEqual(returned.bounding_box()["y"], offset, delta=4)
+
+    # @spec JRN-004
     def test_slow_index_uses_current_query(self):
         page = self.visit("/search/")
         pending = []

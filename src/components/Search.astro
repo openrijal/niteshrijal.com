@@ -97,6 +97,32 @@ const { projects, posts } = Astro.props
   let phase: "idle" | "pending" | "ready" | "failed" = "idle"
   const bodies = new Map<string, string>()
 
+  // A plain history traversal can restore the scroll offset while the article
+  // rows are still missing. Remember the chosen link relative to the viewport.
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".search-page li a"))
+  for (const link of links) {
+    link.addEventListener("click", event => {
+      if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+      if (link.target === "_blank") return
+      const journalSearch = { href: link.href, top: link.getBoundingClientRect().top }
+      history.replaceState({ ...history.state, journalSearch }, "")
+    })
+  }
+
+  function restoreResult() {
+    if (phase === "pending" || !history.state?.journalSearch) return
+    requestAnimationFrame(() => {
+      const { journalSearch, ...other } = history.state ?? {}
+      if (!journalSearch) return
+      history.replaceState(other, "")
+      const link = links.find(item => item.href === journalSearch.href && item.getClientRects().length)
+      if (!link) return
+      link.focus({ preventScroll: true })
+      scrollBy(0, link.getBoundingClientRect().top - journalSearch.top)
+    })
+  }
+  window.addEventListener("pageshow", restoreResult)
+
   async function loadIndex() {
     phase = "pending"
     try {
@@ -114,6 +140,7 @@ const { projects, posts } = Astro.props
     }
     // A reader may have changed or cleared the query while this request was in flight.
     render()
+    if (document.readyState === "complete") restoreResult()
   }
 
   function render() {
@@ -159,7 +186,7 @@ const { projects, posts } = Astro.props
     const url = new URL(location.href)
     if (field.value) url.searchParams.set("q", field.value)
     else url.searchParams.delete("q")
-    history.replaceState(history.state, "", url)
+    history.replaceState({ ...history.state, journalSearch: null }, "", url)
     render()
   }
 
@@ -187,7 +214,7 @@ const { projects, posts } = Astro.props
   field.value = new URLSearchParams(location.search).get("q") ?? ""
   document.getElementById("site-search")!.hidden = false
   render()
-  field.focus({ preventScroll: true })
+  if (!history.state?.journalSearch) field.focus({ preventScroll: true })
 </script>
 
 <style>
