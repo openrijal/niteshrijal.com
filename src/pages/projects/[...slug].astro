@@ -1,36 +1,239 @@
 ---
-import { type CollectionEntry, getCollection } from "astro:content"
+import { type CollectionEntry, getCollection, render } from "astro:content"
 import PageLayout from "@layouts/PageLayout.astro"
-import TopLayout from "@layouts/TopLayout.astro"
-import BottomLayout from "@layouts/BottomLayout.astro"
-import ArticleTopLayout from "@layouts/ArticleTopLayout.astro"
-import ArticleBottomLayout from "@layouts/ArticleBottomLayout.astro"
-import { entrySlug } from "@lib/collections"
+import StoryShelf from "@components/projects/StoryShelf.astro"
+import FamilyLinks from "@components/projects/FamilyLinks.astro"
+import ParentUpdates from "@components/projects/ParentUpdates.astro"
+import ProjectLink from "@components/projects/ProjectLink.astro"
+import ProjectZoom from "@components/projects/ProjectZoom.astro"
+import SpecEditor from "@components/projects/SpecEditor.astro"
+import { projectIndex, publishedArticleLinks } from "@lib/journalProjects"
+import { familyPosts, parentsGitHub, pasaGitHub, type Project } from "@lib/projectCatalogue"
 
-// Create the static projects pages
+// @spec specs/journal-projects.md#public-index
 export async function getStaticPaths() {
-	const projects = await getCollection("projects", ({ data }) => !data.draft)
-	return projects.map((project) => ({
-		params: { slug: entrySlug(project) },
-		props: project,
-	}))
+  const [entries, projects] = await Promise.all([
+    getCollection("projects", ({ data }) => !data.draft),
+    projectIndex(),
+  ])
+  const pages = projects.filter(({ id, href }) => href === `/projects/${id}/`)
+  const family = projects.filter(({ id }) => id === "crafty-hands" || id === "helloguru")
+  return pages.map((project, index) => ({
+    params: { slug: project.id },
+    props: {
+      project,
+      entry: entries.find(entry => entry.id === project.id),
+      previous: pages.at(index - 1),
+      next: pages[(index + 1) % pages.length],
+      family,
+    },
+  }))
 }
 
-// Get the requested project
-type Props = CollectionEntry<"projects">
-const project = Astro.props
-const { title, summary } = project.data
+interface Props {
+  project: Project
+  entry?: CollectionEntry<"projects">
+  previous: Project
+  next: Project
+  family: Project[]
+}
+
+const { project, entry, previous, next, family } = Astro.props
+const { id, title, summary, kind, actions } = project
+const Content = entry && (await render(entry)).Content
+const date = entry?.data.date
+const parents = id === "parents-in-tech"
+const spec = id === "specpasa"
+const hasNarrationPost = parents && (await publishedArticleLinks()).has(familyPosts.narration)
 ---
 
 <PageLayout title={title} description={summary}>
-  <TopLayout>
-    <div class="animate">
-      <ArticleTopLayout entry={project} />
+  <div class="journal-wrap detail">
+    <a class="back" data-journal-back href="/projects/"><span aria-hidden="true">←</span> Back to projects</a>
+    <div class="page">
+      <div class="category">{kind}</div>
+      <h1>{title}</h1>
+      {date && <time datetime={date.toISOString()}>{date.toLocaleDateString("en-US", { dateStyle: "long" })}</time>}
+      {spec && (
+        <>
+          <p class="intro">When the first draft of a feature lives in a developer’s terminal, who gets to point out that we’re building the wrong thing?</p>
+          <p>I want engineers, designers and product leads to shape the same document while the important decisions are still open. That’s the problem behind SpecPasa.</p>
+          <figure>
+            <div class="editor"><SpecEditor /></div>
+            <figcaption>A specification, inline comments and a revision history in SpecPasa. Select the screenshot to enlarge it.</figcaption>
+          </figure>
+          <h2>When is a spec ready?</h2>
+          <p>Anyone reviewing a spec can leave a comment against the section they mean. The editor flags open discussions before the team freezes a version. That’s a chance to resolve a question before it turns into a ticket.</p>
+        </>
+      )}
+      {!parents && (
+        <div class="actions">
+          {actions.map(({ href, label }, i) => <ProjectLink href={href} primary={i === 0}>{label}</ProjectLink>)}
+          {spec && <ProjectLink href={pasaGitHub}>World of Pasa</ProjectLink>}
+        </div>
+      )}
+      {Content && <div class="description" data-project-body><Content /></div>}
+      <ProjectZoom title={title} />
+      {parents && (
+        <>
+          <StoryShelf />
+          <div class="actions">
+            {hasNarrationPost && <ProjectLink href={familyPosts.narration}>How I built Balakatha</ProjectLink>}
+            <ProjectLink href="https://parentsintech.org/">Visit Parents in Tech</ProjectLink>
+          </div>
+          <h2>Behind the bookshelf</h2>
+          <FamilyLinks />
+          <ParentUpdates />
+          <h2>More from the community</h2>
+          {family.map(item => (
+            <div class="related">
+              <div>
+                <h3><a href={item.href}>{item.title}</a></h3>
+                <p>{item.summary}</p>
+              </div>
+              <ProjectLink href={item.actions[0].href}>{item.actions[0].label}</ProjectLink>
+            </div>
+          ))}
+          <ProjectLink href={parentsGitHub}>Parents in Tech on GitHub</ProjectLink>
+        </>
+      )}
+      <nav aria-label="Project pages">
+        <a href={previous.href}><small>← Previous project</small>{previous.title}</a>
+        <a href={next.href}><small>Next project →</small>{next.title}</a>
+      </nav>
     </div>
-  </TopLayout>
-  <BottomLayout>
-    <div class="animate">
-      <ArticleBottomLayout entry={project} />
-    </div>
-  </BottomLayout>
+  </div>
 </PageLayout>
+
+<script>
+  for (const block of document.querySelectorAll<HTMLPreElement>("[data-project-body] pre")) {
+    const code = block.querySelector("code")
+    if (!code) continue
+    const bar = document.createElement("div")
+    const copy = document.createElement("button")
+    bar.className = "project-code-tools"
+    bar.textContent = block.dataset.language ?? "Code"
+    copy.type = "button"
+    copy.textContent = "Copy commands"
+    copy.setAttribute("aria-live", "polite")
+    bar.append(copy)
+    block.before(bar)
+    let reset: number
+    copy.addEventListener("click", async () => {
+      window.clearTimeout(reset)
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? "")
+        copy.textContent = "Copied"
+      } catch {
+        const range = document.createRange()
+        range.selectNodeContents(code)
+        const selection = window.getSelection()
+        selection?.removeAllRanges()
+        selection?.addRange(range)
+        copy.textContent = "Selected · copy manually"
+      }
+      reset = window.setTimeout(() => { copy.textContent = "Copy commands" }, 2200)
+    })
+  }
+</script>
+
+<style>
+  .detail { padding-block: 25px 36px; }
+  .back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    gap: 5px;
+    margin-bottom: 17px;
+    font: 700 14px/1.35 var(--ui);
+    color: var(--link);
+  }
+  .back:hover, .related a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .page { max-width: 66ch; margin: auto; color: var(--ink); overflow-wrap: anywhere; }
+  .category { color: var(--link); font: 700 11px/1.4 var(--ui); letter-spacing: .107em; text-transform: uppercase; }
+  h1 {
+    font: 400 clamp(36px, 6.4vw, 60px)/1.05 var(--title);
+    letter-spacing: -.05em;
+    margin: 9px 0 14px;
+  }
+  time, figcaption, small { display: block; color: var(--quiet); font: 14px/1.45 var(--ui); }
+  time { margin-bottom: 14px; }
+  h2, .description :global(h2) {
+    margin: 30px 0 10px;
+    font: 400 clamp(26px, 4.2vw, 38px)/1.1 var(--title);
+    letter-spacing: -.038em;
+    color: var(--ink);
+  }
+  p, .description { color: var(--body); font: 18px/1.57 var(--ui); text-wrap: pretty; }
+  .description :global(p) { margin-block: 14px; }
+  .intro, .description :global(> p:first-child) {
+    font-size: clamp(18px, 2.7vw, 23px);
+    line-height: 1.43;
+    color: var(--ink);
+    margin: 14px 0 20px;
+  }
+  .description :global(a) {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .description :global(ul) { list-style: disc; padding-left: 1.25em; }
+  .description :global(li) { margin-block: 5px; }
+  .description :global(strong) { color: var(--ink); }
+  .description :global(img) { margin-block: 16px; border-radius: 8px; }
+  .description :global([data-project-image]) { display: block; cursor: zoom-in; }
+  .description :global(.project-code-tools) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 16px;
+    margin-top: 16px;
+    border-radius: 9px 9px 0 0;
+    color: #c0d0de;
+    background: #182534;
+    font: 12px var(--code);
+  }
+  .description :global(.project-code-tools button) {
+    color: #ffd294;
+    min-height: 35px;
+    cursor: pointer;
+    font: 700 13px/1.35 var(--ui);
+  }
+  .description :global(.project-code-tools button:focus-visible) { outline-color: #ffd294; }
+  .description :global(.project-code-tools + pre) { margin-top: 0; border-radius: 0 0 9px 9px; }
+  .description :global(pre) {
+    max-width: 100%;
+    overflow: auto;
+    border-radius: 9px;
+    padding: 14px 17px;
+    margin-block: 16px;
+    font: 14px/1.75 var(--code);
+  }
+  .description :global(:not(pre) > code) {
+    font: .9em var(--code);
+    background: var(--box);
+    color: var(--ink);
+    border-radius: 4px;
+    padding: .1em .25em;
+  }
+  figure { margin-block: 23px; }
+  .editor { aspect-ratio: 1.6; background: var(--box); border: 1px solid var(--rule); border-radius: 8px; }
+  .editor :global(img) { border-radius: 8px; cursor: zoom-in; }
+  figcaption { margin-top: 7px; }
+  .actions { display: flex; gap: 5px 17px; flex-wrap: wrap; align-items: center; margin-block: 16px; }
+  .related { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 15px 0; border-top: 1px solid var(--rule); }
+  .related h3 { font: 400 24px/1.17 var(--title); letter-spacing: -.025em; }
+  .related p { font: 15px/1.45 var(--ui); margin-top: 3px; }
+  nav { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 36px; border-top: 1px solid var(--rule); }
+  nav a { padding-block: 15px; font: 400 22px/1.25 var(--title); }
+  nav a:last-child { text-align: right; }
+  nav a:hover { color: var(--link); }
+  nav small { margin-bottom: 5px; }
+  @media (max-width: 580px) {
+    .detail { padding-top: 15px; }
+    p, .description { font-size: 17px; }
+    .related { display: block; }
+    .actions { row-gap: 0; }
+    nav a { font-size: 19px; }
+  }
+</style>

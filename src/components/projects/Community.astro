@@ -1,0 +1,67 @@
+---
+import ProjectHeading from "@components/projects/ProjectHeading.astro"
+import ProjectLink from "@components/projects/ProjectLink.astro"
+import FamilyLinks from "@components/projects/FamilyLinks.astro"
+import ParentUpdates from "@components/projects/ParentUpdates.astro"
+import { projectIndex } from "@lib/journalProjects"
+import { parentsGitHub } from "@lib/projectCatalogue"
+
+// @spec specs/journal-projects.md#family-and-community
+const projects = await projectIndex()
+const parents = projects.find(project => project.id === "parents-in-tech")
+const nosk = projects.find(project => project.id === "nosk")!
+const workshop = nosk.actions[1]
+---
+
+<section aria-label="Community">
+  <ProjectHeading title="Community" action={{ label: "My story", href: nosk.href }} />
+  <div class="roots">
+    <div class="club">
+      <div class="category">As a student</div>
+      <h3><a href={nosk.href}>{nosk.title}</a></h3>
+      <p>I founded NOSK so the students who came after me could study our code, improve it and pass it on to the next class.</p>
+      <div class="actions">
+        <ProjectLink href={workshop.href}>{workshop.label}</ProjectLink>
+        <ProjectLink href={nosk.href}>My story</ProjectLink>
+      </div>
+    </div>
+    {parents && (
+      <div class="club">
+        <div class="category">As a parent</div>
+        <h3><a href={parents.href}>{parents.title}</a></h3>
+        <p>I started Parents in Tech so parents could build the ad-free apps we wanted for our own kids and share them with other families.</p>
+        <div class="actions">
+          <ProjectLink href={parents.href}>Meet the projects</ProjectLink>
+          <ProjectLink href={parentsGitHub} context="Parents in Tech">GitHub</ProjectLink>
+        </div>
+      </div>
+    )}
+  </div>
+  <FamilyLinks />
+  <ParentUpdates />
+</section>
+
+<style>
+  .roots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(18px, 3vw, 42px);
+    padding-bottom: 20px;
+  }
+  .club { display: flex; flex-direction: column; }
+  .category { color: var(--link); font: 700 11px/1.4 var(--ui); letter-spacing: .107em; text-transform: uppercase; }
+  h3 {
+    color: var(--ink);
+    font: 400 clamp(23px, 3.65vw, 35px)/1.09 var(--title);
+    letter-spacing: -.035em;
+    margin: 6px 0 9px;
+  }
+  h3 a:hover { color: var(--link); }
+  p { color: var(--body); font: 16px/1.49 var(--ui); text-wrap: pretty; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: auto; padding-top: 6px; }
+  @media (max-width: 580px) {
+    .roots { grid-template-columns: 1fr; gap: 18px; padding-bottom: 8px; }
+    h3 { font-size: 26px; margin: 4px 0 8px; }
+    .actions { padding-top: 4px; }
+  }
+</style>

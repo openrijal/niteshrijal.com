@@ -1,0 +1,175 @@
+---
+import Community from "@components/projects/Community.astro"
+import ProjectHeading from "@components/projects/ProjectHeading.astro"
+import ProjectArt from "@components/projects/ProjectArt.astro"
+import ProjectLink from "@components/projects/ProjectLink.astro"
+import { pasaGitHub, type Project } from "@lib/projectCatalogue"
+
+// @spec specs/journal-projects.md#discovery
+interface Props {
+  projects: Project[]
+}
+
+const { projects } = Astro.props
+const parents = projects.find(project => project.id === "parents-in-tech")
+const families = [
+  { id: "balakatha", copy: "Hindu mythology for kids, read aloud in four languages." },
+  { id: "crafty-hands", copy: "Make paper crafts with animated folding guides." },
+  { id: "helloguru", copy: "Practice Nepali letters and numbers one stroke at a time." },
+]
+const builders = [
+  {
+    id: "llmusage", category: "Developer tools", action: "Try the commands",
+    copy: "One question kept coming up as I switched coding tools. How much did I spend this week?",
+  },
+  {
+    id: "specpasa", category: "World of Pasa", action: "Read the story",
+    copy: "If the spec lives in my terminal, how do the people designing the product get to shape it?",
+  },
+]
+const products = projects.filter(({ id }) => id === "cravecheck" || id === "33koti")
+---
+
+<section class="selected-group">
+  <ProjectHeading title="For families" action={parents && { label: parents.title, href: parents.href }} />
+  <div class="families">
+    {families.map(({ id, copy }) => {
+      const project = projects.find(item => item.id === id)
+      if (!project) return null
+      const action = project.actions[0]
+      const demo = id === "balakatha" ? "https://balakatha.app/stories/hanuman-finds-sita" : action.href
+      return (
+        <div class="family">
+          <a class="art" href={project.href} aria-label={id === "balakatha" ? "Browse Balakatha stories" : undefined}>
+            {id === "balakatha" ? (
+              <img src="/images/journal/hanuman-finds-sita.webp" width="640" height="640" alt="Hanuman in flight" />
+            ) : id === "crafty-hands" ? (
+              <img class="umbrella" src="/images/journal/crafty-hands.avif" width="1770" height="590" alt="Crafty Hands, a rainbow umbrella made of folded paper" />
+            ) : (
+              <>
+                <span class="sr-only">Practice Nepali letters and numbers in HelloGuru</span>
+                <div class="letters" lang="ne"><b>अ</b><span>क</span><i>१</i></div>
+              </>
+            )}
+          </a>
+          <div>
+            <h3><a href={project.href}>{project.title}</a></h3>
+            <p>{copy}</p>
+            <ProjectLink href={demo}>{action.label}</ProjectLink>
+          </div>
+        </div>
+      )
+    })}
+  </div>
+</section>
+
+<section class="selected-group">
+  <ProjectHeading title="For builders" action={{ label: "World of Pasa", href: pasaGitHub }} />
+  <div class="pair">
+    {builders.map(({ id, category, copy, action }) => {
+      const project = projects.find(item => item.id === id)
+      if (!project) return null
+      return (
+        <div>
+          <ProjectArt project={project} />
+          <div class="category">{category}</div>
+          <h3><a href={project.href}>{project.title}</a></h3>
+          <p>{copy}</p>
+          <div class="actions">
+            <ProjectLink href={project.href}>{action}</ProjectLink>
+            <ProjectLink href={project.actions[0].href} context={project.title}>GitHub</ProjectLink>
+          </div>
+        </div>
+      )
+    })}
+  </div>
+</section>
+
+<section class="selected-group">
+  <ProjectHeading title="More I’ve built" />
+  <div class="pair">
+    {products.map(project => (
+      <div class="product">
+        <ProjectArt project={project} />
+        <div class="category">{project.kind}</div>
+        <h3><a href={project.href}>{project.title}</a></h3>
+        <p>{project.summary}</p>
+        <ProjectLink href={project.href}>{project.actions[0].label}</ProjectLink>
+      </div>
+    ))}
+  </div>
+</section>
+
+<div class="selected-group"><Community /></div>
+
+<style>
+  .selected-group { border-top: 1px solid var(--rule); padding-block: 28px; }
+  .selected-group:first-child { padding-top: 22px; }
+  .families { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2.7vw, 33px); }
+  .family, .family > div, .product { display: flex; flex-direction: column; align-items: flex-start; }
+  .family > div { flex: 1; }
+  .art {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    aspect-ratio: 1.43;
+    border-radius: 8px;
+    background: var(--box);
+    margin-bottom: 14px;
+  }
+  .art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 54%; }
+  .letters {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7%;
+    background-color: #ede3c8;
+    background-image: linear-gradient(#a879491b 1px, transparent 1px), linear-gradient(90deg, #a879491b 1px, transparent 1px);
+    background-size: 18px 18px;
+    background-position: center;
+    font: 700 clamp(39px, 6vw, 68px)/1 system-ui, sans-serif;
+  }
+  .letters b { color: #16735f; transform: rotate(-7deg); }
+  .letters span { color: #c35028; transform: translateY(6px) rotate(5deg); }
+  .letters i { color: #265092; font-style: normal; transform: rotate(-6deg); }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(18px, 3vw, 42px); }
+  .category { color: var(--link); font: 700 11px/1.4 var(--ui); letter-spacing: .107em; text-transform: uppercase; }
+  h3 { margin: 7px 0 9px; color: var(--ink); font: 400 clamp(24px, 4vw, 36px)/1.09 var(--title); letter-spacing: -.035em; }
+  h3 a:hover { color: var(--link); }
+  .family h3 { font-size: clamp(22px, 3.42vw, 33px); margin: 0 0 7px; }
+  p { color: var(--body); font: 15px/1.47 var(--ui); text-wrap: pretty; }
+  .family p { line-height: 1.42; }
+  .product p { margin-bottom: 6px; }
+  .family > div > :global(a) { margin-top: auto; padding-top: 7px; }
+  .product > :global(a:last-child) { margin-top: auto; }
+  .actions { display: flex; align-items: center; gap: 17px; flex-wrap: wrap; margin-top: 15px; }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .art img, .letters > * { transition: transform 230ms var(--out); }
+    .art:hover img { transform: scale(1.04); }
+    .art:hover .letters > * { transform: rotate(0); }
+  }
+  @media (max-width: 580px) {
+    .selected-group { padding-block: 21px; }
+    .families { grid-template-columns: 1fr; gap: 13px; }
+    .family { display: grid; grid-template-columns: minmax(80px, 33%) 1fr; gap: 17px; }
+    .family:first-child { margin-top: 7px; }
+    .art { aspect-ratio: 1.02; margin: 0; }
+    .art img.umbrella { object-position: 66% center; }
+    .letters { font-size: clamp(22px, 6vw, 32px); gap: 5%; }
+    .family h3 { margin-bottom: 5px; font-size: 22px; }
+    .family p { line-height: 1.34; }
+    .family > div > :global(a) { padding-top: 4px; }
+    .pair { grid-template-columns: 1fr; gap: 24px; }
+    h3 { font-size: 26px; }
+    .actions { margin-top: 7px; }
+    .product p { margin-bottom: 2px; }
+  }
+  @media (max-width: 339px) {
+    .family { gap: 12px; }
+    .family p { font-size: 14px; }
+    .letters { font-size: 19px; }
+  }
+</style>

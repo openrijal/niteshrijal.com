@@ -1,0 +1,25 @@
+---
+// @spec specs/journal-projects.md#public-index
+interface Props {
+  href?: string
+}
+const { href } = Astro.props
+---
+
+{(["light", "dark"] as const).map(theme => {
+  const image = `/images/journal/specpasa-${theme}.webp`
+  return (
+    <a href={href ?? image} data-project-image={!href || undefined} class:list={["editor", theme === "dark" ? "night" : "day"]}
+       aria-label={href ? "How the SpecPasa editor works" : "Enlarge the SpecPasa editor screenshot"}>
+      <img src={image} alt="SpecPasa showing a product requirements document with review comments"
+           width="1600" height="1000" loading="lazy" />
+    </a>
+  )
+})}
+
+<style>
+  .editor { display: block; width: 100%; height: 100%; }
+  .editor img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .night, :global(html.dark) .day { display: none; }
+  :global(html.dark) .night { display: block; }
+</style>

@@ -1,0 +1,87 @@
+---
+import ProjectLink from "@components/projects/ProjectLink.astro"
+
+// @spec specs/journal-projects.md#family-and-community
+const stories = [
+  { title: "Garuda and the Long Flight", slug: "garuda-and-the-long-flight", ages: "Ages 8–10", width: 512, height: 512 },
+  { title: "Hanuman and the Sun", slug: "hanuman-and-the-sun", ages: "Ages 5–7", width: 480, height: 480 },
+  { title: "Chandra and the Soft Night Blossom", slug: "chandra-and-the-night-lotus", ages: "Ages 3–4", width: 512, height: 686 },
+]
+---
+
+<section aria-labelledby="balakatha">
+  <h2 id="balakatha">Pick a story from Balakatha</h2>
+  <p>These stories bring Hindu mythology to children in English, Nepali, Hindi and Telugu. Choose a cover to see who it’s for.</p>
+  <div role="radiogroup" aria-label="Balakatha stories" class="shelf">
+    {stories.map(({ title, slug, ages, width, height }, index) => (
+      <>
+        <label>
+          <input type="radio" name="story" value={slug} aria-label={`${title}, ${ages}`} checked={index === 0} />
+          <img src={`/images/journal/${slug}.webp`} alt={title} width={width} height={height} />
+        </label>
+        <div class="choice">
+          <div>
+            <strong>{title}</strong>
+            <small>{ages} · Narrated</small>
+          </div>
+          <ProjectLink primary href={`https://balakatha.app/stories/${slug}`}>Read a story<span class="sr-only">, {title}</span></ProjectLink>
+        </div>
+      </>
+    ))}
+  </div>
+</section>
+
+<style>
+  h2 {
+    margin: 30px 0 10px;
+    color: var(--ink);
+    font: 400 clamp(26px, 4.2vw, 38px)/1.1 var(--title);
+    letter-spacing: -.038em;
+  }
+  p { color: var(--body); font: 17px/1.55 var(--ui); text-wrap: pretty; }
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px 14px;
+    margin: 21px 0 10px;
+  }
+  label {
+    position: relative;
+    grid-row: 1;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 7px;
+    background: var(--box);
+    box-shadow: 0 4px 11px #1113;
+    opacity: .76;
+  }
+  input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  label:has(:checked) { outline: 2px solid var(--link); outline-offset: 3px; opacity: 1; }
+  label:focus-within { outline: 3px solid var(--ink); outline-offset: 4px; opacity: 1; }
+  .choice {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 80px;
+  }
+  label:not(:has(:checked)) + .choice { visibility: hidden; }
+  .choice strong { color: var(--ink); font: 400 22px/1.15 var(--title); letter-spacing: -.02em; }
+  .choice small { display: block; font: 14px/1.35 var(--ui); margin-top: 5px; color: var(--quiet); }
+  .choice :global(a) { flex-shrink: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    label { transition: opacity 160ms ease, transform 220ms var(--out); }
+    label:has(:checked), label:hover { transform: translateY(-3px); opacity: 1; }
+  }
+  @media (max-width: 580px) {
+    .choice { gap: 10px; }
+    .choice strong { font-size: 20px; }
+    p { font-size: 16px; }
+  }
+  @media (max-width: 359px) {
+    .choice { align-items: start; flex-direction: column; }
+  }
+</style>

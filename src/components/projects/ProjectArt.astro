@@ -1,0 +1,169 @@
+---
+import SpecEditor from "@components/projects/SpecEditor.astro"
+import type { Project } from "@lib/projectCatalogue"
+
+// @spec specs/journal-projects.md#featured-projects
+interface Props {
+  project: Project
+  featured?: boolean
+}
+
+const { project: { id, title, href }, featured } = Astro.props
+---
+
+{ id === "balakatha" ? (
+  <a class="books" href={href} aria-label="Browse Balakatha’s illustrated story collection">
+    <span class="leaf left"><img src="/images/journal/hanuman-finds-sita.webp" width="640" height="640" alt="" loading="lazy" /></span>
+    <span class="leaf right"><img src="/images/journal/chandra-and-the-night-lotus.webp" width="512" height="686" alt="" loading="lazy" /></span>
+    <span class="leaf middle"><img src="/images/journal/garuda-and-the-long-flight.webp" width="512" height="512" alt="" loading="lazy" /></span>
+  </a>
+) : id === "llmusage" ? (
+  <a class:list={["art", "code", { featured }]} href={href}>
+    <span class="sr-only">Try the llmusage commands</span>
+    <div class="terminal">
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div><span>$</span> llmusage sync</div>
+      <div><span>$</span> llmusage summary <b>--days 7</b></div>
+    </div>
+  </a>
+) : id === "specpasa" ? (
+  <div class:list={["art", "editor", { featured }]}><SpecEditor href={href} /></div>
+) : (
+  <a class:list={["art", "product", { featured, hills: id === "33koti" }]} href={href} aria-label={`Visit ${title}`}>
+    {id === "cravecheck" ? (
+      <img src="/images/journal/cravecheck.webp" width="1000" height="525" alt="A mango craving shared with a partner" loading="lazy" />
+    ) : (
+      <>
+        <img src="/images/journal/33koti.webp" width="820" height="547" alt="Illustrated temples among green hills" loading="lazy" />
+        <img class="icon" src="/images/journal/33koti-icon.webp" width="160" height="160" alt="" loading="lazy" />
+      </>
+    )}
+  </a>
+)}
+
+<style>
+  .art, .books { position: relative; display: block; width: 100%; min-width: 0; }
+  .art {
+    aspect-ratio: 1.87;
+    overflow: hidden;
+    background: var(--box);
+    border-radius: 8px;
+  }
+  .art:not(.featured) { margin-bottom: 16px; }
+  .art.featured { justify-self: center; align-self: center; aspect-ratio: 1.44; }
+  .editor { border: 1px solid var(--rule); }
+  .editor:focus-within { outline: 2px solid var(--link); outline-offset: 3px; }
+  .product, .product.featured { aspect-ratio: 1.92; background: #fff2e1; }
+  .product.hills { background: #355646; }
+  .featured.hills { aspect-ratio: 1.55; }
+  .product > img:first-child, .leaf img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .icon {
+    position: absolute;
+    bottom: 8%;
+    left: 5%;
+    width: 14.5%;
+    height: auto;
+    border-radius: 23%;
+    box-shadow: 0 2px 7px #1b161c44;
+    border: 1px solid #fff3d766;
+  }
+  .books {
+    isolation: isolate;
+    aspect-ratio: 1.2;
+    max-width: 354px;
+    margin: auto;
+  }
+  .books::before {
+    content: "";
+    position: absolute;
+    bottom: 1%;
+    height: 15%;
+    left: 13%;
+    right: 13%;
+    border-radius: 100%;
+    background: #0e0b1522;
+    filter: blur(12px);
+  }
+  .leaf {
+    position: absolute;
+    top: 8%;
+    width: 56%;
+    aspect-ratio: .82;
+    border-radius: 5px 11px 11px 4px;
+    overflow: hidden;
+    box-shadow: 0 5px 12px #19142a26;
+    backface-visibility: hidden;
+  }
+  .leaf::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #21173738, #fceacf08 2%, #160e2329 4%, transparent 5.4%, transparent 97%, #26133414);
+    box-shadow: inset 0 0 0 1px #f6eff433;
+    border-radius: inherit;
+  }
+  .left { left: 6%; transform: rotate(-11deg) translateY(3%); background: #aed2ca; }
+  .right { right: 6%; transform: rotate(12deg) translateY(3%); background: #445d84; }
+  .middle {
+    left: 22%;
+    z-index: 1;
+    width: 57%;
+    transform: rotate(-1deg);
+    box-shadow: 0 5px 12px #19142a45;
+    background: #c5a065;
+  }
+  .code {
+    display: grid;
+    align-content: center;
+    background: #263445;
+    color: #e0ecf8;
+    text-align: left;
+  }
+  .terminal {
+    width: 87%;
+    margin: auto;
+    padding: 15px;
+    background: #101721;
+    border: 1px solid #526887;
+    border-radius: 7px;
+    box-shadow: 0 7px 15px #020f2255;
+    font: clamp(10px, 1.75vw, 15px)/1.72 var(--code);
+  }
+  .featured .terminal { width: 90%; padding: clamp(10px, 1.75vw, 18px); font-size: clamp(10px, 1.55vw, 15px); }
+  .terminal b { color: #ffc47e; white-space: nowrap; }
+  .terminal span { color: #87d9ce; }
+  .dots { display: flex; gap: 4px; margin-bottom: 8px; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: #deb364; }
+  .dots i:first-child { background: #d08767; }
+  .dots i:last-child { background: #70afa1; }
+  @media (hover: hover) and (pointer: fine) {
+    .product:hover { outline: 2px solid var(--link); outline-offset: 2px; }
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .leaf, .product > img:first-child { transition: transform 280ms var(--out); }
+    .books:hover .left { transform: rotate(-15deg) translate(-6%, 3%); }
+    .books:hover .right { transform: rotate(16deg) translate(6%, 3%); }
+    .books:hover .middle { transform: translateY(-5%) rotate(0); }
+    .product:hover > img:first-child { transform: scale(1.025); }
+  }
+  @media (max-width: 645px) {
+    .featured .terminal { padding: 9px; font-size: 10px; }
+    .featured.code { min-height: 122px; }
+  }
+  @media (max-width: 580px) {
+    .art:not(.featured) { margin-bottom: 13px; }
+    .code:not(.featured), .editor:not(.featured) { aspect-ratio: 2.2; max-height: 186px; }
+    .terminal { font-size: 13px; }
+  }
+  @media (max-width: 520px) {
+    .books { height: 100%; width: auto; aspect-ratio: 1.24; }
+    .leaf { top: 5%; }
+    .art.featured { width: auto; height: 94%; aspect-ratio: 1.74; max-width: 97%; }
+    .product.featured:not(.hills) { width: 100%; height: auto; aspect-ratio: 1.92; max-height: 100%; max-width: calc(clamp(144px, 45vw, 191px) * 1.91); }
+    .featured.hills { aspect-ratio: 1.65; }
+    .featured .terminal { padding: 12px; font-size: clamp(10px, 3vw, 12px); }
+  }
+  @media (max-width: 354px) {
+    .terminal, .featured .terminal { padding: 10px; font-size: 11px; }
+  }
+</style>

@@ -1,0 +1,76 @@
+---
+// @spec specs/journal-projects.md#family-and-community
+const updates = [
+  {
+    network: "LinkedIn", date: "2025-07-13", month: "Jul 2025",
+    href: "https://www.linkedin.com/posts/openrijal_nitesh-rijal-opynrijal-on-x-activity-7350197987383394306-H3E2",
+    text: "I started Parents in Tech after trying to find apps for my five-year-old without ads or paywalls.",
+  },
+  {
+    network: "X", date: "2026-12-15", month: "Dec 2026",
+    href: "https://x.com/openrijal/status/2132974102176584092",
+    text: "Balakatha stories are now available in Telugu. I hope more families can read them together.",
+  },
+]
+---
+
+<div class="updates">
+  {updates.map(({ network, date, month, href, text }) => (
+    <a href={href}>
+      <span class="platform">
+        {network === "LinkedIn" ? (
+          <span class="linkedin" aria-hidden="true">in</span>
+        ) : (
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke="currentColor">
+            <path d="M3 3H8L21 21H16ZM21 3L13 11M11 13L3 21" />
+          </svg>
+        )}
+        <strong>{network === "X" ? "@openrijal" : network}</strong>
+        <span class="sr-only">Nitesh Rijal on {network}</span>
+        <time datetime={date}>{month}</time>
+        <span aria-hidden="true">↗</span>
+      </span>
+      <span class="snippet">{text}</span>
+    </a>
+  ))}
+</div>
+
+<style>
+  .updates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+    margin-top: 20px;
+  }
+  .updates a {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 18px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: var(--box);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .updates a:hover { border-color: var(--link); }
+  .platform { display: flex; align-items: center; gap: 7px; font: 15px/1.3 var(--ui); }
+  .platform time { margin-left: auto; font: 13px var(--ui); color: var(--quiet); }
+  .platform > span:last-child { color: var(--link); }
+  .linkedin {
+    display: grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 2px;
+    font: 700 14px/1 Arial, sans-serif;
+    letter-spacing: -.06em;
+    color: var(--base);
+    background: var(--ink);
+  }
+  .snippet { color: var(--body); font: 15.5px/1.45 var(--ui); }
+  @media (max-width: 580px) {
+    .updates { grid-template-columns: 1fr; gap: 10px; margin-top: 16px; }
+    .updates a { padding: 13px 14px; gap: 8px; }
+  }
+</style>
