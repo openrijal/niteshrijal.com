@@ -4,6 +4,14 @@ function searchTerms(query: string) {
   return normalize(query).match(/[\p{L}\p{N}\p{M}]+/gu) ?? []
 }
 
+// @spec JRN-004 WRITING-002
+// A reload can retain the selected result in history.state. Only restore it
+// on traversal, whether the browser reused the page or rebuilt it.
+export function isHistoryTraversal(event: PageTransitionEvent) {
+  const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[]
+  return event.persisted || navigation?.type === "back_forward"
+}
+
 // @spec JRN-004 WRITING-002 WRITING-003
 // Null means absent. A metadata-only match has no passage.
 export function matchQuery(query: string) {

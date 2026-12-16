@@ -13,7 +13,9 @@ const [work, parents] = await Promise.all([
   getCollection("work", ({ data }) => !data.draft),
   publishedEntry("projects", "parents-in-tech"),
 ])
-work.sort((a, b) => b.data.dateStart - a.data.dateStart)
+const endYear = (year: number | "Present") => year === "Present" ? Infinity : year
+work.sort((a, b) => b.data.dateStart - a.data.dateStart ||
+  endYear(b.data.dateEnd) - endYear(a.data.dateEnd) || a.id.localeCompare(b.id))
 const roles = await Promise.all(work.map(async (entry) => ({
   ...entry.data,
   Content: (await render(entry)).Content,

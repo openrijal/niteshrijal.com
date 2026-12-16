@@ -98,6 +98,40 @@ class Shell(Journal):
         page.keyboard.press("Escape")
         expect(page).to_have_url(BASE + "/blog/")
 
+    # @spec JRN-002 JRN-004
+    def test_search_shortcuts_respect_local_query_edits(self):
+        for path in ("/blog/?view=list", "/projects/?view=all"):
+            for chord in ("Control+k", "Meta+k"):
+                with self.subTest(path=path, chord=chord):
+                    page = self.visit(path)
+                    field = page.get_by_role("searchbox")
+                    field.fill("balakatha")
+                    field.evaluate("input => input.setSelectionRange(3, 7)")
+                    field.press(chord)
+                    page.keyboard.type("/")
+                    self.assertEqual(urlparse(page.url).path, urlparse(path).path,
+                                     "global search interrupted a local query")
+                    expect(field).to_be_focused()
+                    expect(field).to_have_value("bal/ha")
+
+                    page.keyboard.press("Tab")
+                    expect(field).not_to_be_focused()
+                    page.keyboard.press(chord)
+                    expect(page).to_have_url(BASE + "/search/")
+                    expect(page.get_by_role("searchbox")).to_be_focused()
+
+    # @spec JRN-002
+    def test_shifted_shortcuts_leave_navigation_alone(self):
+        for chord in ("Control+Shift+k", "Meta+Shift+k"):
+            with self.subTest(chord=chord):
+                page = self.visit()
+                career = page.get_by_role("banner").get_by_role("link", name="Career")
+                career.press(chord)
+                self.assertEqual(page.url, BASE + "/", "shifted shortcut opened search")
+                expect(career).to_be_focused()
+                page.keyboard.press("Enter")
+                expect(page).to_have_url(BASE + "/career/")
+
     # @spec JRN-001 JRN-002
     def test_changing_motion_preference_stops_the_flight(self):
         page = self.visit(width=390, reduced_motion="no-preference")
@@ -208,7 +242,7 @@ class Search(Journal):
         self.assertNotIn("q", parse_qs(urlparse(page.url).query))
 
     # @spec JRN-004
-    def test_return_to_a_late_full_text_result(self):
+    def test_repeated_return_to_a_late_full_text_result(self):
         page = self.visit("/search/?q=the", width=390)
         expect(page.locator("#search-status")).to_have_text(re.compile(r"^\d+ matches$"))
         page.evaluate("history.replaceState({...history.state, other: 42}, '')")
@@ -224,15 +258,24 @@ class Search(Journal):
         expect(page).to_have_url(BASE + href)
         pending = []
         page.route("**/blog-index.json", lambda route: pending.append(route))
-        with page.expect_request("**/blog-index.json"):
-            page.go_back()
-        expect(page.get_by_role("searchbox")).to_have_value("the")
-        self.assertEqual(page.evaluate("history.state.other"), 42)
-        self.assertEqual(len(pending), 1)
-        pending[0].fallback()
         returned = page.locator(f'li[data-article] a[href="{href}"]')
-        expect(returned).to_be_focused()
-        self.assertAlmostEqual(returned.bounding_box()["y"], offset, delta=4)
+        for visit in range(2):
+            if visit:
+                page.go_forward()
+                expect(page).to_have_url(BASE + href)
+            with page.expect_request("**/blog-index.json"):
+                page.go_back()
+            expect(page.get_by_role("searchbox")).to_have_value("the")
+            self.assertEqual(page.evaluate("history.state.other"), 42)
+            self.assertEqual(len(pending), 1)
+            pending.pop().fallback()
+            expect(returned, "Back lost the selected result").to_be_focused()
+            self.assertAlmostEqual(returned.bounding_box()["y"], offset, delta=4)
+
+        page.unroute("**/blog-index.json")
+        page.reload()
+        expect(returned.locator("mark").first).to_be_visible()
+        expect(page.get_by_role("searchbox")).to_be_focused()
 
     # @spec JRN-004
     def test_slow_index_uses_current_query(self):

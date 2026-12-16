@@ -93,14 +93,14 @@ const active = section && section !== "story" ? `/${section}/` : "/"
   document.addEventListener("keydown", event => {
     if (event.defaultPrevented || event.isComposing || event.altKey || document.querySelector("dialog[open]")) return
     const target = event.target
-    const editing = target instanceof HTMLElement &&
-      (target.isContentEditable || target.matches("input, textarea, select"))
+    if (target instanceof HTMLElement &&
+      (target.isContentEditable || target.matches("input, textarea, select"))) return
     const shortcut = event.ctrlKey || event.metaKey
-    if (event.key === "Escape" && !editing && !field && !shortcut && back) {
+    if (event.key === "Escape" && !field && !shortcut && back) {
       event.preventDefault()
       back.click()
     }
-    if ((event.key === "/" && !editing && !shortcut) || (shortcut && event.key.toLowerCase() === "k")) {
+    if ((event.key === "/" && !shortcut) || (shortcut && !event.shiftKey && event.key.toLowerCase() === "k")) {
       event.preventDefault()
       if (field) field.focus()
       else location.assign("/search/")

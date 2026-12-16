@@ -77,7 +77,7 @@ class Writing(unittest.TestCase):
         expect(posts.locator("a:visible")).to_have_count(1)
 
     # @spec WRITING-002
-    def test_back_restores_the_activated_result(self):
+    def test_repeated_back_restores_the_activated_result(self):
         page = self.visit("/blog/?view=list&q=ai", viewport={"width": 390, "height": 720}, reduced_motion="reduce")
         posts = page.get_by_role("region", name="Blog posts")
         expect(posts.locator("mark").first).to_be_visible()
@@ -88,9 +88,20 @@ class Writing(unittest.TestCase):
         offset = page.evaluate("scrollY")
         last.press("Enter")
         page.wait_for_url(ORIGIN + target)
+        result = posts.locator(f'a[href="{target}"]')
+        for visit in range(2):
+            if visit:
+                page.go_forward()
+                expect(page).to_have_url(ORIGIN + target)
+            page.go_back()
+            expect(result).to_be_focused()
+            page.wait_for_function("before => Math.abs(scrollY - before) < 5", arg=offset)
+
+        page.get_by_role("button", name="Grid", exact=True).click()
+        page.get_by_role("banner").get_by_role("link", name="Career").click()
         page.go_back()
-        expect(posts.locator(f'a[href="{target}"]')).to_be_focused()
-        page.wait_for_function("before => Math.abs(scrollY - before) < 5", arg=offset)
+        expect(posts.locator("mark").first).to_be_visible()
+        expect(result).not_to_be_focused()
 
     # @spec WRITING-002
     def test_delayed_results_respect_new_keyboard_focus(self):

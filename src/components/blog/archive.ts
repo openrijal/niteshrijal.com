@@ -1,4 +1,4 @@
-import { articleIndex, highlightPassage, matchQuery } from "@lib/journalSearch"
+import { articleIndex, highlightPassage, isHistoryTraversal, matchQuery } from "@lib/journalSearch"
 
 // @spec WRITING-002
 const archive = document.querySelector<HTMLElement>(".archive")!
@@ -72,7 +72,7 @@ function save() {
     if (value) url.searchParams.set(key, value)
     else url.searchParams.delete(key)
   }
-  history.replaceState(history.state, "", url)
+  history.replaceState({ ...history.state, journalPost: null }, "", url)
   update()
 }
 
@@ -119,8 +119,7 @@ posts.addEventListener("click", (event) => {
   history.replaceState({ ...history.state, journalPost }, "")
 })
 window.addEventListener("pageshow", (event) => {
-  returning = history.state?.journalPost
-  if (returning) history.replaceState({ ...history.state, journalPost: undefined }, "")
+  returning = isHistoryTraversal(event) ? history.state?.journalPost : undefined
   if (returning || event.persisted) restore()
 })
 restore()

@@ -6,25 +6,32 @@ import { publishedArticleLinks } from "@lib/journalProjects"
 // @spec specs/journal-projects.md#family-and-community
 const articles = await publishedArticleLinks()
 const { factory, narration, origin } = familyPosts
+const more = [
+  { href: narration, label: "What if the narration fails?" },
+  { href: origin, label: "Why I started Parents in Tech" },
+].filter(({ href }) => articles.has(href))
 ---
 
-<div class="stories">
-  {articles.has(factory) && (
-    <a class="factory" href={factory}>
-      <img src="/images/journal/hanuman-finds-sita.webp" width="640" height="640" alt="" loading="lazy" />
-      <span>
-        <span class="category">Engineering &nbsp;/&nbsp; Cloudflare</span>
-        <strong>Inside Balakatha’s story factory</strong>
-        <small>Where the model gets a say, how four workflows cooperate, and why a person approves every story.</small>
-      </span>
-      <span class="arrow" aria-hidden="true">→</span>
-    </a>
-  )}
-  <div class="more">
-    {articles.has(narration) && <TextLink href={narration}>What if the narration fails?</TextLink>}
-    {articles.has(origin) && <TextLink href={origin}>Why I started Parents in Tech</TextLink>}
+{(articles.has(factory) || more.length > 0) && (
+  <div class="stories">
+    {articles.has(factory) && (
+      <a class="factory" href={factory}>
+        <img src="/images/journal/hanuman-finds-sita.webp" width="640" height="640" alt="" loading="lazy" />
+        <span>
+          <span class="category">Engineering &nbsp;/&nbsp; Cloudflare</span>
+          <strong>Inside Balakatha’s story factory</strong>
+          <small>Where the model gets a say, how four workflows cooperate, and why a person approves every story.</small>
+        </span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+    )}
+    {more.length > 0 && (
+      <div class="more">
+        {more.map(({ href, label }) => <TextLink href={href}>{label}</TextLink>)}
+      </div>
+    )}
   </div>
-</div>
+)}
 
 <style>
   .stories { padding: 18px 0 7px; margin: 10px 0; border-block: 1px solid var(--rule); }

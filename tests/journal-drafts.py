@@ -10,12 +10,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MOON = "blog/why-my-birthday-is-my-own-personal-floating-holiday"
 FAMILY = "projects/parents-in-tech"
+FAMILY_POSTS = ("blog/cloudflare-adlc-balakatha-workflow-factory", "blog/balakatha-multi-agent-workflows",
+                "blog/introducing-parents-in-tech")
 CLI = "projects/llmusage"
 NEW = "blog/journal-fixture"
 HIDDEN = "unpublished-journal-fixture"
 
 
-def fixture(root):
+def fixture(root, withdrawn):
     for name in ("src", "public"):
         shutil.copytree(ROOT / name, root / name)
     for name in ("astro.config.mjs", "package.json", "tsconfig.json"):
@@ -27,7 +29,7 @@ def fixture(root):
             (root / "node_modules" / dep.name).symlink_to(dep)
 
     content = root / "src/content"
-    for slug in (MOON, FAMILY, CLI):
+    for slug in withdrawn:
         path = content / slug / "index.md"
         frontmatter, body = path.read_text().split("\n---", 1)
         frontmatter = re.sub(r"(?m)^draft:.*$", "", frontmatter)
@@ -48,7 +50,7 @@ class Publication(unittest.TestCase):
     def test_withdrawn_features_drafts_and_new_writing(self):
         with tempfile.TemporaryDirectory(prefix="journal-fixture-") as tmp:
             root = Path(tmp)
-            fixture(root)
+            fixture(root, (MOON, FAMILY, CLI))
             subprocess.run(["pnpm", "exec", "astro", "build", "--silent"], cwd=root, check=True)
             dist = root / "dist"
             files = {str(p.relative_to(dist)): p.read_text() for p in dist.rglob("*")
@@ -60,6 +62,26 @@ class Publication(unittest.TestCase):
                 with self.subTest(surface=name):
                     self.assertTrue(f"/{NEW}/" in files.get(name, ""), f"Missing public MDX link in {name}")
             self.assertIn("a searchable passage", files[f"{NEW}/index.html"])
+
+    # @spec JRN-005 JRN-007 JRN-008
+    def test_withdrawn_story_group_and_same_year_roles(self):
+        with tempfile.TemporaryDirectory(prefix="journal-fixture-") as tmp:
+            root = Path(tmp)
+            fixture(root, FAMILY_POSTS)
+            for i, end in enumerate((2003, 2005, "Present")):
+                (root / f"src/content/work/check-{i}.md").write_text(
+                    f"---\ncompany: Timeline example\nrole: Example {i}\ndateStart: 2000\ndateEnd: {end}\n---\n")
+            subprocess.run(["pnpm", "exec", "astro", "build", "--silent"], cwd=root, check=True)
+            dist = root / "dist"
+            for path in ("index.html", "projects/index.html", f"{FAMILY}/index.html"):
+                with self.subTest(surface=path):
+                    html = (dist / path).read_text()
+                    self.assertFalse('class="stories"' in html, "Empty family story group is still rendered")
+                    self.assertIn('href="https://www.linkedin.com/posts/', html)
+
+            career = (dist / "career/index.html").read_text()
+            text = " ".join(re.sub("<[^>]+>", " ", career).split())
+            self.assertRegex(text, r"Timeline example 2000 – Present .*Example 2 .*Example 1 .*Example 0")
 
 
 if __name__ == "__main__":

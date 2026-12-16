@@ -61,7 +61,7 @@ const { projects, posts } = Astro.props
 </div>
 
 <script>
-  import { articleIndex, highlightPassage, matchQuery } from "@lib/journalSearch"
+  import { articleIndex, highlightPassage, isHistoryTraversal, matchQuery } from "@lib/journalSearch"
 
   const field = document.querySelector<HTMLInputElement>("#site-query")!
   const clear = document.getElementById("clear-search")!
@@ -80,9 +80,10 @@ const { projects, posts } = Astro.props
   }))
 
   const ids = Array.from(document.querySelectorAll<HTMLElement>("[data-article]"), li => li.dataset.article!)
+  let returning = false
   const index = articleIndex(ids, () => {
     render()
-    if (document.readyState === "complete") restoreResult()
+    restoreResult()
   })
 
   // A plain history traversal can restore the scroll offset while the article
@@ -98,11 +99,11 @@ const { projects, posts } = Astro.props
   }
 
   function restoreResult() {
-    if (index.phase === "pending" || !history.state?.journalSearch) return
+    if (!returning || index.phase === "pending") return
+    returning = false
     requestAnimationFrame(() => {
-      const { journalSearch, ...other } = history.state ?? {}
+      const journalSearch = history.state?.journalSearch
       if (!journalSearch) return
-      history.replaceState(other, "")
       // A project action and a standalone article can share a URL.
       const link = links[journalSearch.position]
       if (!link || link.href !== journalSearch.href || !link.getClientRects().length) return
@@ -111,7 +112,11 @@ const { projects, posts } = Astro.props
       scrollBy(0, link.getBoundingClientRect().top - journalSearch.top)
     })
   }
-  window.addEventListener("pageshow", restoreResult)
+  window.addEventListener("pageshow", event => {
+    returning = isHistoryTraversal(event) && !!history.state?.journalSearch
+    if (returning) restoreResult()
+    else if (!event.persisted && document.activeElement === document.body) field.focus({ preventScroll: true })
+  })
 
   function render() {
     const value = field.value.trim()
@@ -142,6 +147,7 @@ const { projects, posts } = Astro.props
   }
 
   function update() {
+    returning = false
     const url = new URL(location.href)
     if (field.value) url.searchParams.set("q", field.value)
     else url.searchParams.delete("q")
@@ -173,7 +179,6 @@ const { projects, posts } = Astro.props
   field.value = new URLSearchParams(location.search).get("q") ?? ""
   document.getElementById("site-search")!.hidden = false
   render()
-  if (!history.state?.journalSearch) field.focus({ preventScroll: true })
 </script>
 
 <style>
