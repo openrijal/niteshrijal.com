@@ -68,6 +68,9 @@ class Shell(Journal):
                 self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
                 for url in ("/legal/privacy/", "/legal/terms/", "mailto:namaste@niteshrijal.com"):
                     expect(page.locator(f'footer a[href="{url}"]')).to_be_visible()
+                small = page.locator("header a, footer a").evaluate_all("""links =>
+                    links.filter(a => Math.min(a.offsetWidth, a.offsetHeight) < 24).map(a => a.href)""")
+                self.assertEqual(small, [])
 
     # @spec JRN-002
     def test_keyboard_theme_and_persistence(self):
@@ -105,6 +108,37 @@ class Shell(Journal):
         position = plane.bounding_box()
         page.wait_for_timeout(250)
         self.assertEqual(plane.bounding_box(), position)
+
+    # @spec JRN-002 JRN-004 JRN-007
+    def test_back_skips_in_page_links_and_restores_scroll(self):
+        page = self.visit("/career/", width=390)
+        story = page.locator('footer a[href="/story/"]')
+        story.scroll_into_view_if_needed()
+        offset = page.evaluate("scrollY")
+        self.assertGreater(offset, 0)
+        story.click()
+        page.locator('footer a[href="#top"]').click()
+        expect(page).to_have_url(BASE + "/story/#top")
+        back = page.locator("[data-journal-back]")
+        with page.context.expect_page() as tab:
+            back.click(modifiers=["Control"])
+        expect(tab.value).to_have_url(BASE + "/career/")
+        tab.value.close()
+        expect(page).to_have_url(BASE + "/story/#top")
+        back.click()
+        expect(page).to_have_url(BASE + "/career/")
+        page.wait_for_function("y => Math.abs(scrollY - y) < 5", arg=offset)
+
+    # @spec JRN-002 JRN-004
+    def test_escape_and_search_toggle_return_to_previous_page(self):
+        page = self.visit("/story/", width=390)
+        search = page.locator('header a[href="/search/"]')
+        search.click()
+        expect(page.get_by_role("searchbox")).to_be_focused()
+        search.click()
+        expect(page).to_have_url(BASE + "/story/")
+        page.keyboard.press("Escape")
+        expect(page).to_have_url(BASE + "/")
 
     # @spec JRN-002
     def test_storage_denied_and_reduced_motion(self):

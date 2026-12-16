@@ -1,5 +1,6 @@
 ---
 import { SITE, SOCIALS } from "@consts"
+// @spec JRN-002
 ---
 
 <footer class="journal-wrap">
@@ -30,6 +31,6 @@ import { SITE, SOCIALS } from "@consts"
   .legal { padding-bottom: 22px; font-size: 13px; }
   .quiet, .legal { color: var(--quiet); }
   a { min-height: 28px; display: inline-flex; align-items: center; }
-  .links a { color: var(--link); white-space: pre; }
+  .links a { min-width: 28px; color: var(--link); white-space: pre; }
   a:hover { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
 </style>

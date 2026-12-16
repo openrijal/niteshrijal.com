@@ -43,7 +43,22 @@ const active = section && section !== "story" ? `/${section}/` : "/"
   window.addEventListener("scroll", updateHeader, { passive: true })
 
   const back = document.querySelector<HTMLAnchorElement>("[data-journal-back]")
-  const previous = document.referrer && new URL(document.referrer)
+  const field = document.querySelector<HTMLInputElement>("#site-query")
+  const plainClick = (event: MouseEvent) => !event.defaultPrevented && !event.button &&
+    !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey
+  // The browser's Back button can revisit an article heading or #top. Our
+  // labelled link returns to the previous document, including its filters.
+  const navigation = (window as Window & {
+    navigation?: {
+      currentEntry: NavigationHistoryEntry | null
+      entries(): NavigationHistoryEntry[]
+      traverseTo(key: string): void
+    }
+  }).navigation
+  const prior = navigation?.entries().slice(0, navigation.currentEntry?.index)
+    .reverse().find(entry => !entry.sameDocument)
+  const source = prior?.url ?? document.referrer
+  const previous = source && new URL(source)
   if (back && previous && previous.origin === location.origin && history.length > 1) {
     const section = previous.pathname.split("/")[1]
     const labels: Record<string, string> = {
@@ -55,11 +70,24 @@ const active = section && section !== "story" ? `/${section}/` : "/"
       back.href = previous.href
       back.textContent = `← Back to ${label}`
       back.addEventListener("click", event => {
-        if (event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
-        event.preventDefault()
-        history.back()
+        if (!plainClick(event)) return
+        if (navigation && prior) {
+          event.preventDefault()
+          navigation.traverseTo(prior.key)
+        } else if (!navigation && !location.hash) {
+          event.preventDefault()
+          history.back()
+        }
       })
     }
+  }
+
+  if (field && back) {
+    header.querySelector<HTMLAnchorElement>('a[href="/search/"]')?.addEventListener("click", event => {
+      if (!plainClick(event)) return
+      event.preventDefault()
+      back.click()
+    })
   }
 
   document.addEventListener("keydown", event => {
@@ -68,9 +96,12 @@ const active = section && section !== "story" ? `/${section}/` : "/"
     const editing = target instanceof HTMLElement &&
       (target.isContentEditable || target.matches("input, textarea, select"))
     const shortcut = event.ctrlKey || event.metaKey
+    if (event.key === "Escape" && !editing && !field && !shortcut && back) {
+      event.preventDefault()
+      back.click()
+    }
     if ((event.key === "/" && !editing && !shortcut) || (shortcut && event.key.toLowerCase() === "k")) {
       event.preventDefault()
-      const field = document.querySelector<HTMLInputElement>("#site-query")
       if (field) field.focus()
       else location.assign("/search/")
     }
