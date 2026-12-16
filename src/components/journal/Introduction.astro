@@ -1,0 +1,103 @@
+---
+import Skyline from "@components/journal/Skyline.astro"
+---
+
+<section class="hero" aria-labelledby="intro-heading">
+  <div class="intro">
+    <h1 id="intro-heading">Namaste, I’m <em>Nitesh Rijal.</em></h1>
+    <p>
+      I’m a Staff Engineer and a builder at heart. As a student, I founded <a href="/story/">Nepal Open Source Klub</a> so the next class could build on our code.
+      Now I make apps for kids with <a href="/projects/parents-in-tech/">Parents in Tech</a>.
+    </p>
+  </div>
+  <Skyline />
+</section>
+
+<style>
+  .hero {
+    --mid: #fff0cb;
+    --sunset: #ffd5a4;
+    --land1: #a9b9cc;
+    --land2: #94a5b4;
+    --land3: #8395a0;
+    --land4: #596f7e;
+    --land5: #354f60;
+    --flight: #88411d;
+    --snow: #fff6df;
+    --glow: #f2b650;
+    --glowb: #e69c46;
+    background: linear-gradient(to bottom, var(--top) 5%, var(--mid) 67%, var(--sunset) 96%, var(--base));
+    color: var(--cap);
+    isolation: isolate;
+    position: relative;
+    overflow: hidden;
+  }
+  :global(html.dark) .hero {
+    --mid: #202e49;
+    --sunset: #b87865;
+    --land1: #656482;
+    --land2: #424666;
+    --land3: #303650;
+    --land4: #1d263c;
+    --land5: #111b2b;
+    --flight: #ffdcab;
+    --snow: #ddd4c8;
+    --glow: #fff0c7;
+    --glowb: #ffce84;
+  }
+  .intro {
+    text-align: center;
+    max-width: 830px;
+    margin: auto;
+    padding: clamp(20px, 4.4vw, 58px) clamp(23px, 6vw, 58px) 8px;
+    position: relative;
+    z-index: 1;
+  }
+  h1 {
+    font: 400 clamp(38px, 7.7vw, 82px)/1.1 var(--title);
+    letter-spacing: -.052em;
+    text-wrap: balance;
+    font-kerning: normal;
+  }
+  em { color: var(--highlight); white-space: nowrap; }
+  p {
+    max-width: 54ch;
+    margin: 14px auto 0;
+    line-height: 1.47;
+    font-size: clamp(16px, 2.38vw, 21px);
+    color: inherit;
+    text-wrap: balance;
+  }
+  a {
+    display: inline-block;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  }
+  a:hover { color: var(--highlight); text-decoration-color: currentColor; }
+
+  @media (min-width: 920px) {
+    h1 { font-size: 74px; }
+    .intro { padding-top: 42px; }
+    p { font-size: 20px; line-height: 1.5; }
+  }
+  @media (max-width: 646px) {
+    h1 { font-size: clamp(37px, 7.5vw, 48px); }
+    .intro { padding-top: 24px; }
+    p { font-size: 16px; }
+  }
+  @media (max-width: 520px) {
+    h1 { font-size: clamp(38px, 10.8vw, 51px); line-height: 1.035; }
+    em { display: block; }
+    .intro { padding: 17px var(--pad) 7px; }
+    p { line-height: 1.39; margin-top: 12px; }
+  }
+  @media (max-width: 449px) { p { max-width: 43ch; } }
+  @media (max-width: 380px) { p { font-size: 15.5px; } }
+  @media (max-width: 339px) {
+    p { font-size: 15px; }
+    h1 { font-size: 33px; }
+    .intro { padding-inline: 13px; }
+  }
+</style>

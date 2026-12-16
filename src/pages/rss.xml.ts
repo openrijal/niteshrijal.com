@@ -1,3 +1,4 @@
+// @spec JRN-008
 import rss from "@astrojs/rss"
 import { getCollection } from "astro:content"
 import { SITE } from "@consts"
@@ -8,7 +9,7 @@ type Context = {
 }
 
 export async function GET(context: Context) {
-	const posts = await getCollection("blog", ({ data }) => !data.draft)
+  const posts = await getCollection("blog", ({ data }) => !data.draft)
   const projects = await getCollection("projects", ({ data }) => !data.draft)
 
   const items = [...posts, ...projects]

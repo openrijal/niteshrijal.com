@@ -1,43 +1,34 @@
 ---
 import { type CollectionEntry, getCollection, render } from "astro:content"
 import PageLayout from "@layouts/PageLayout.astro"
-import TopLayout from "@layouts/TopLayout.astro"
-import BottomLayout from "@layouts/BottomLayout.astro"
 import { formatDate } from "@lib/utils"
 import { SITE } from "@consts"
 import { entrySlug } from "@lib/collections"
 
-// Create the static pages for legal docs
+// @spec JRN-008
 export async function getStaticPaths() {
-	const docs = await getCollection("legal")
-	return docs.map((doc) => ({
-		params: { slug: entrySlug(doc) },
-		props: doc,
-	}))
+  const docs = await getCollection("legal")
+  return docs.map(doc => ({ params: { slug: entrySlug(doc) }, props: doc }))
 }
 
-// Get the requested legal doc
-type Props = CollectionEntry<"legal">;
+type Props = CollectionEntry<"legal">
 const doc = Astro.props
 const { title, date } = doc.data
-const { Content } = await render(doc);
-
+const { Content } = await render(doc)
 ---
 
 <PageLayout title={title} description={`${title} for ${SITE.TITLE}`}>
-  <TopLayout>
-    <div class="animate">
-      <div class="page-heading">
-        {title}
-      </div>
-      <p class="font-normal opacity-75">
-        Last updated: {formatDate(date)}
-      </p>
-    </div>
-  </TopLayout>
-  <BottomLayout>
-    <article class="animate">
-      <Content/>
+  <div class="journal-wrap journal-section">
+    <article class="prose dark:prose-invert mx-auto">
+      <h1>{title}</h1>
+      <p>Last updated <time datetime={date.toISOString()}>{formatDate(date)}</time></p>
+      <Content />
     </article>
-  </BottomLayout>
+  </div>
 </PageLayout>
+
+<style>
+  article { --tw-prose-body: var(--body); --tw-prose-headings: var(--ink); }
+  h1 { font: 400 clamp(36px, 6vw, 54px)/1.1 var(--title); letter-spacing: -.04em; }
+  time { color: var(--quiet); }
+</style>

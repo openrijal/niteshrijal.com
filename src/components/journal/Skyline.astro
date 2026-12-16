@@ -1,0 +1,226 @@
+---
+import { journalSky } from "@lib/journalSky"
+
+// @spec JRN-001
+const { stars, peaks, ridge, valley, city, towers, village, trees, land, lights } = journalSky()
+const route = "M214 100 Q533 -60 914 79"
+---
+
+<div class="stars" aria-hidden="true">
+  {stars.map(style => <i style={style} />)}
+</div>
+<a
+  class="luna"
+  href="/blog/why-my-birthday-is-my-own-personal-floating-holiday/"
+  title="Why my birthday follows the moon"
+  aria-label="Read about my birthday and the full moon"
+><span></span></a>
+<div class="ridge">
+  <svg viewBox="0 0 1200 185" aria-hidden="true" preserveAspectRatio="none" fill="none">
+    <path fill="var(--land1)" d={peaks} />
+    <path fill="var(--snow)" d="M0 45L50 71L100 34L165 72L132 60L117 54L123 65L103 49L91 65L94 51L77 62L82 54L54 75L65 66L43 76L17 57L28 71Z M168 74L202 64L260 85L237 81L229 83L203 71L197 77L191 70Z M297 98L323 84L354 97L326 91L330 98L320 90Z" />
+    <path fill="var(--land2)" d={ridge} />
+    <path fill="var(--land3)" d={valley} />
+    {[city, towers].map((buildings, i) => (
+      <g fill={i ? "var(--land4)" : "var(--land3)"}>
+        {buildings.map(({ wall, shadow, warm, cool }) => (
+          <>
+            <path d={wall} />
+            <path d={shadow} fill="#050c1d37" />
+            {warm && <path d={warm} fill="#f6bb78ab" />}
+            {cool && <path d={cool} fill="#bed7df5b" />}
+          </>
+        ))}
+      </g>
+    ))}
+    <g transform="translate(954,62)" stroke="var(--land5)" stroke-width="3">
+      <path d="M-4 94L-2 11H2L5 94Z" fill="var(--land5)" />
+      <path stroke-width="2" d="M0 2V-24" />
+      <circle r="14" fill="var(--land5)" />
+      <path d="M-14 0H14M-11 -8H11M-11 8H11M-7 -11Q0 0-7 11M7 -11Q0 0 7 11M-9 -9L9 9M-9 9L9 -9" stroke-width="1.2" stroke="#ffd795" />
+      <circle r="14" stroke="#ffdaa4" stroke-dasharray="1 4" stroke-width="2.5" />
+      <circle r="2" cy="-24" fill="#ffd78b" stroke="none" />
+    </g>
+    {village.map(({ wall, light }) => (
+      <>
+        <path fill="var(--land4)" d={wall} />
+        {light && <path fill="#ffc476ce" d={light} />}
+      </>
+    ))}
+    <g fill="var(--land5)">
+      {[[147,139,1.28], [82,132,.67], [248,147,.72]].map(([x, y, scale]) => (
+        <g transform={`translate(${x} ${y}) scale(${scale})`}>
+          <path d="M-18 0h36v-7h-4v-17h-3v-15H8v-13H4v-7H-4v7h-4v13h-3v15h-3v17h-4Z" />
+          {[24,39,52].map((height, i) => (
+            <path transform={`translate(0 -${height}) scale(${1 - i * .18})`} d="M-29 0Q-19 2 -6 -11L6 -11Q20 2 29 0Q25 5 17 5H-17Q-25 5 -29 0" />
+          ))}
+          <path stroke="var(--land5)" stroke-width="1.8" d="M0 -59v-20" />
+          <path d="M0 -75l4 11h-8Z" />
+          <circle cy="-70" r="1.8" />
+          <path fill="#ffd48c" d="M-9 -18h2.5v7H-9zM-1 -18h2.5v7H-1zM7 -18h2.5v7H7z" />
+        </g>
+      ))}
+      <path d={trees} />
+      <path d={land} />
+    </g>
+    {lights.map(({ x, y, r, fill }) => <circle cx={x} cy={y} {r} {fill} />)}
+    <path fill="var(--base)" d="M0 149 Q175 134 343 167 T694 169 T925 163 T1200 138 V190H0Z" />
+    <g opacity=".97">
+      <path d={route} stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 6" stroke-linecap="round" />
+      <circle cx="214" cy="100" r="3" fill="currentColor" />
+      <circle cx="914" cy="79" r="3" fill="currentColor" />
+      <g class="flight">
+        <path fill="currentColor" d="M-16 -2L-18 -9L-15 -9L-9 -3L-2 -3L-9 -17L-5 -17L6 -3L16 -2Q24 0 16 2L6 3L-5 17L-9 17L-2 3L-9 3L-15 9L-18 9L-16 2Z" />
+        <animateMotion dur="1.75s" begin="indefinite" fill="freeze" path={route} rotate="auto"
+          keyTimes="0;1" keyPoints="0;0.54" calcMode="spline" keySplines=".23 .7 .2 1" />
+      </g>
+    </g>
+  </svg>
+  <a class="storyway" href="/story/"><span>My story <span aria-hidden="true">→</span></span></a>
+</div>
+
+<script>
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
+  const plane = document.querySelector<SVGAnimateMotionElement>(".flight animateMotion")
+  function fly() {
+    if (motion.matches || !plane?.beginElement) return
+    plane.parentElement?.classList.add("moving")
+    plane.beginElement()
+  }
+  motion.addEventListener("change", () => {
+    if (motion.matches) plane?.ownerSVGElement?.pauseAnimations()
+    else plane?.ownerSVGElement?.unpauseAnimations()
+  })
+  fly()
+  for (const link of document.querySelectorAll(".journey, .storyway")) {
+    link.addEventListener("mouseenter", fly)
+  }
+</script>
+
+<style>
+  .stars {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    opacity: .06;
+    mask-image: linear-gradient(90deg, black 3%, #0005 23%, #0004 77%, black 97%);
+  }
+  :global(html.dark) .stars { opacity: .77; }
+  .stars i {
+    position: absolute;
+    aspect-ratio: 1;
+    color: #fff7dd;
+    background: currentColor;
+    border-radius: 50%;
+  }
+  .stars i:nth-child(8n+1) {
+    width: 3px !important;
+    box-shadow: 0 0 4px currentColor;
+    animation: glint 1.9s ease-in-out 1 both;
+  }
+  .stars i:nth-child(16n) {
+    border-radius: 0;
+    clip-path: polygon(50% 0,56% 41%,100% 50%,57% 56%,50% 100%,42% 57%,0 50%,41% 43%);
+    width: 9px !important;
+  }
+  @keyframes glint {
+    0%, 100% { opacity: .35; transform: scale(.75); }
+    40% { opacity: 1; transform: scale(1.34); }
+  }
+  .luna {
+    position: absolute;
+    top: 13%;
+    right: 4%;
+    padding: 9px;
+    z-index: 2;
+    aspect-ratio: 1;
+    border-radius: 50%;
+  }
+  .luna span {
+    display: block;
+    width: clamp(22px, 3.7vw, 50px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 25% 35%, var(--glow) 33%, var(--glowb) 115%);
+    box-shadow: 0 0 22px color-mix(in srgb, var(--glow) 26%, transparent),
+      0 0 50px color-mix(in srgb, var(--glowb) 40%, transparent);
+    transition: transform .24s var(--out);
+  }
+  .luna span::after {
+    content: "";
+    position: absolute;
+    inset: 9px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--glow), 0 0 0 6px color-mix(in srgb, var(--glow) 22%, transparent);
+    opacity: 0;
+    transition: opacity .24s ease;
+  }
+  .luna:hover span::after { opacity: 1; }
+  .ridge {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1200/185;
+    min-height: 93px;
+    max-height: 200px;
+    isolation: isolate;
+    margin-top: 9px;
+  }
+  .ridge svg {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    color: var(--flight);
+    z-index: -1;
+  }
+  .flight:not(.moving) { transform: translate(576px,14.4px); }
+  .storyway {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 26%;
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    background: color-mix(in srgb, var(--top) 83%, transparent);
+    padding: 7px 14px;
+    font: 700 14px var(--ui);
+    border: 1px solid #ffffff40;
+    border-radius: 24px;
+    white-space: nowrap;
+    transition: background-color 150ms ease;
+  }
+  .storyway span[aria-hidden] { display: inline-block; padding-left: 3px; transition: transform 170ms var(--out); }
+  .storyway:hover { background: var(--top); }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .luna:hover span { transform: scale(1.07); }
+    .storyway:hover span[aria-hidden] { transform: translateX(3px); }
+  }
+  @media (min-width: 920px) {
+    .luna { right: 8%; }
+    .ridge { max-height: 177px; }
+  }
+  @media (max-width: 646px) {
+    .luna { top: 9%; right: 2%; }
+    .luna span { width: 19px; }
+    .ridge { margin-top: 6px; }
+    .storyway { bottom: 21%; min-height: 34px; font-size: 13px; padding: 6px 12px; }
+  }
+  @media (max-width: 520px) {
+    .luna { right: 6%; top: 14%; }
+    .luna span { width: 23px; }
+    .ridge { min-height: 84px; aspect-ratio: 4.6; }
+    .storyway { min-height: 33px; font-size: 12px; padding: 5px 10px; }
+  }
+  @media (max-width: 380px) {
+    .ridge { min-height: 76px; }
+    .storyway { bottom: 19%; min-height: 32px; padding-inline: 11px; }
+  }
+  @media (max-width: 377px) { .luna { right: 3%; } }
+  @media (max-width: 329px) {
+    .luna { top: 10%; }
+    .luna span { width: 18px; }
+  }
+</style>

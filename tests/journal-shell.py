@@ -26,6 +26,12 @@ class Journal(unittest.TestCase):
         cls.browser.close()
         cls.playwright.stop()
 
+    def capture(self, page, name):
+        evidence = os.getenv("JOURNAL_EVIDENCE")
+        if evidence:
+            page.evaluate("document.fonts.ready")
+            page.screenshot(path=Path(evidence) / f"{name}.png", animations="disabled")
+
     def visit(self, path="/", width=1280, **options):
         context = self.browser.new_context(base_url=BASE, viewport={"width": width, "height": 844}, **options)
         self.addCleanup(context.close)
@@ -55,6 +61,7 @@ class Shell(Journal):
                 intro = page.get_by_role("main")
                 expect(intro.get_by_role("heading", level=1)).to_contain_text("Nitesh Rijal")
                 expect(intro.locator("p").first).to_contain_text("Staff Engineer")
+                expect(intro.locator("p").first).to_contain_text("founded Nepal Open Source Klub")
                 expect(intro.locator('a[href="/story/"]').first).to_be_visible()
                 expect(intro.locator(f'a[href="{FAMILY}"]').first).to_be_visible()
                 expect(intro.get_by_role("link", name=re.compile("full moon", re.I)).first).to_have_attribute("href", BIRTHDAY)
@@ -71,7 +78,9 @@ class Shell(Journal):
         expect(page.get_by_role("main")).to_be_focused()
         theme = page.get_by_role("button", name=re.compile("light and dark", re.I))
         expect(theme).to_have_attribute("aria-pressed", "false")
+        self.capture(page, "home-day")
         theme.press("Enter")
+        self.capture(page, "home-night")
         page.locator('header a[href="/blog/"]').click()
         expect(page.locator("header nav [aria-current=page]")).to_have_text("Blog")
         expect(theme).to_have_attribute("aria-pressed", "true")
@@ -85,6 +94,17 @@ class Shell(Journal):
         expect(page.get_by_role("searchbox")).to_have_value("")
         page.keyboard.press("Escape")
         expect(page).to_have_url(BASE + "/blog/")
+
+    # @spec JRN-001 JRN-002
+    def test_changing_motion_preference_stops_the_flight(self):
+        page = self.visit(width=390, reduced_motion="no-preference")
+        page.get_by_role("link", name=re.compile("My story, from Nepal")).hover()
+        plane = page.locator(".flight path")
+        page.emulate_media(reduced_motion="reduce")
+        page.wait_for_timeout(100)
+        position = plane.bounding_box()
+        page.wait_for_timeout(250)
+        self.assertEqual(plane.bounding_box(), position)
 
     # @spec JRN-002
     def test_storage_denied_and_reduced_motion(self):
@@ -117,8 +137,10 @@ class Search(Journal):
         result = page.locator(f'main a[href="{ESSAY}"]')
         expect(result).to_be_visible()
         expect(result).to_contain_text(re.compile("LLMUSAGE_INSTALL_DIR", re.I))
+        expect(result.locator("mark").first).to_be_visible()
         expect(page.locator(f'main a[href="{BIRTHDAY}"]')).not_to_be_visible()
         self.assertEqual(parse_qs(urlparse(page.url).query)["q"], ["LLMUSAGE_INSTALL_DIR"])
+        self.capture(page, "code-search")
         result.click()
         expect(page).to_have_url(BASE + ESSAY)
         page.go_back()
@@ -141,7 +163,7 @@ class Search(Journal):
             field.fill("Kojagrat")
         field.fill("archived_sessions")
         self.assertEqual(len(pending), 1)
-        pending[0].continue_()
+        pending[0].fallback()
         expect(page.locator(f'main a[href="{ESSAY}"]')).to_be_visible()
         expect(page.locator(f'main a[href="{BIRTHDAY}"]')).not_to_be_visible()
 
@@ -153,8 +175,9 @@ class Search(Journal):
         with page.expect_request("**/blog-index.json"):
             page.get_by_role("searchbox").fill("Kojagrat")
         page.get_by_role("button", name="Clear", exact=True).click()
-        with page.expect_response("**/blog-index.json"):
-            pending[0].continue_()
+        with page.expect_response("**/blog-index.json") as response:
+            pending[0].fallback()
+        self.assertTrue(response.value.ok)
         expect(page.get_by_role("searchbox")).to_have_value("")
         expect(page.locator(f'main a[href="{ESSAY}"]')).to_be_visible()
         expect(page.locator(f'main a[href="{BIRTHDAY}"]')).to_be_visible()
@@ -167,6 +190,7 @@ class Search(Journal):
         field.fill("llmusage")
         retry = page.get_by_role("button", name=re.compile("retry", re.I))
         expect(retry).to_be_visible()
+        self.capture(page, "search-retry")
         expect(page.locator(f'main a[href="{ESSAY}"]')).to_be_visible()
         field.fill("Kojagrat Poornima")
         retry.click()
@@ -197,6 +221,26 @@ class Integration(Journal):
         expect(page.locator('main a[href="/blog/balakatha-multi-agent-workflows/"]')).to_be_visible()
         page.get_by_role("searchbox").fill("SpecPasa")
         expect(page.locator('main a[href="/projects/specpasa/"]').first).to_be_visible()
+
+    # @spec JRN-002 JRN-007
+    def test_story_back_and_resume_clear_the_header(self):
+        for width in (390, 1440):
+            with self.subTest(width=width):
+                page = self.visit("/story/", width=width, java_script_enabled=False, has_touch=True)
+                back = page.locator("main [data-journal-back]")
+                expect(back).to_have_attribute("href", "/")
+                back.tap()
+                expect(page).to_have_url(BASE + "/")
+                page.locator('header a[href="/career/"]').tap()
+                resume = page.locator('main a[href^="https://drive.google.com/"]').first
+                expect(resume).to_have_attribute("href", page.locator('header a[href^="https://drive.google.com/"]').get_attribute("href"))
+                page.context.route("https://drive.google.com/**", lambda route: route.fulfill(status=204))
+                with page.context.expect_event("request", predicate=lambda r: r.url.startswith("https://drive.google.com/")):
+                    resume.tap()
+                page = self.visit("/career/", width=width)
+                page.locator('header a[href="/story/"]').click()
+                page.locator("main [data-journal-back]").click()
+                expect(page).to_have_url(BASE + "/career/")
 
     # @spec JRN-007 JRN-008
     def test_work_redirect_and_metadata(self):

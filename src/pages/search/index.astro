@@ -1,29 +1,18 @@
 ---
-import { type CollectionEntry, getCollection } from "astro:content"
+import { getCollection } from "astro:content"
 import PageLayout from "@layouts/PageLayout.astro"
-import TopLayout from "@layouts/TopLayout.astro"
-import BottomLayout from "@layouts/BottomLayout.astro"
-import Search from "@components/Search"
+import Search from "@components/Search.astro"
 import { SEARCH } from "@consts"
 
-const posts = (await getCollection("blog"))
-  .filter(post => !post.data.draft)
-
-const projects = (await getCollection("projects"))
-  .filter(post => !post.data.draft)
-
-const data = [...posts, ...projects] as CollectionEntry<"blog">[]
+const [posts, projects] = await Promise.all([
+  getCollection("blog", ({ data }) => !data.draft),
+  getCollection("projects", ({ data }) => !data.draft),
+])
+const rows = (entries: typeof posts | typeof projects) => entries
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .map(({ id, collection, data }) => ({ ...data, id, group: "", href: `/${collection}/${id}/` }))
 ---
 
 <PageLayout title={SEARCH.TITLE} description={SEARCH.DESCRIPTION}>
-  <TopLayout>
-    <div class="animate page-heading">
-      {SEARCH.TITLE}
-    </div>
-  </TopLayout>
-  <BottomLayout>
-    <div class="animate">
-      <Search client:load data={data}/>
-    </div>
-  </BottomLayout>
+  <Search projects={rows(projects)} posts={rows(posts)} />
 </PageLayout>

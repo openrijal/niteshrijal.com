@@ -1,0 +1,276 @@
+---
+import { formatDate } from "@lib/utils"
+
+// @spec JRN-004
+type SearchRow = {
+  id: string
+  title: string
+  href: string
+  summary: string
+  tags: string[]
+  group: string
+}
+
+interface Props {
+  projects: SearchRow[]
+  posts: (SearchRow & { date: Date })[]
+}
+
+const { projects, posts } = Astro.props
+---
+
+<div class="journal-wrap search-page">
+  <a data-journal-back href="/">← Back to Home</a>
+  <h1>Search</h1>
+  <div id="site-search" role="search" hidden>
+    <svg aria-hidden="true"><use href="/ui.svg#search" /></svg>
+    <input id="site-query" type="search" placeholder="Search projects and articles"
+      aria-label="Search projects and articles" autocomplete="off" />
+    <button type="button" id="clear-search" hidden>Clear</button>
+  </div>
+  <p role="status" id="search-status" class="sr-only"></p>
+  <p id="search-error" hidden>
+    Full text is unavailable. You can still search titles, summaries and tags.
+    <button type="button" id="retry-search">Retry</button>
+  </p>
+  <div id="no-matches" hidden>
+    <h2>No matches</h2>
+    <p>Try another word or clear the search.</p>
+    <button type="button" id="reset-search">Clear search</button>
+  </div>
+  <section data-kind="project">
+    <h2>{projects.length} projects</h2>
+    <ul>
+      {projects.map(project => (
+        <li data-terms={[project.id, ...project.tags].join(" ")}>
+          <a class="project" href={project.href}>
+            <div>
+              <small>{project.group}</small>
+              <strong>{project.title}</strong>
+              <p>{project.summary}</p>
+            </div>
+            <span aria-hidden="true">{project.href.startsWith("/") ? "→" : "↗"}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+  <section data-kind="article">
+    <h2>{posts.length} articles</h2>
+    <ul>
+      {posts.map(post => (
+        <li data-article={post.id} data-terms={[post.id, post.summary, ...post.tags].join(" ")}>
+          <a class="post" href={post.href}>
+            <time datetime={post.date.toISOString()}>{formatDate(post.date)}</time>
+            <div>
+              <strong>{post.title}</strong>
+              <small>{post.group}</small>
+              <span class="passage"></span>
+            </div>
+            <span aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</div>
+
+<script>
+  import { matchQuery, searchTerms } from "@lib/journalSearch"
+
+  const field = document.querySelector<HTMLInputElement>("#site-query")!
+  const clear = document.getElementById("clear-search")!
+  const retry = document.getElementById("retry-search")!
+  const status = document.getElementById("search-status")!
+  const error = document.getElementById("search-error")!
+  const empty = document.getElementById("no-matches")!
+  const groups = Array.from(document.querySelectorAll<HTMLElement>("[data-kind]"), section => ({
+    section,
+    heading: section.querySelector("h2")!,
+    rows: Array.from(section.querySelectorAll("li"), li => ({
+      li,
+      metadata: `${li.dataset.terms} ${li.innerText}`,
+      passage: li.querySelector<HTMLElement>(".passage"),
+    })),
+  }))
+
+  let phase: "idle" | "pending" | "ready" | "failed" = "idle"
+  const bodies = new Map<string, string>()
+
+  async function loadIndex() {
+    phase = "pending"
+    try {
+      const response = await fetch("/blog-index.json", { signal: AbortSignal.timeout(10000) })
+      if (!response.ok) throw new Error("Article index unavailable")
+      const rows: { id: string; body: string }[] = await response.json()
+      for (const { id, body } of rows) {
+        if (typeof body !== "string") throw new Error("Missing article text")
+        bodies.set(id, body)
+      }
+      phase = "ready"
+    } catch {
+      bodies.clear()
+      phase = "failed"
+    }
+    // A reader may have changed or cleared the query while this request was in flight.
+    render()
+  }
+
+  function render() {
+    const value = field.value.trim()
+    if (value && phase === "idle") void loadIndex()
+    const match = matchQuery(value)
+    const terms = new Set(searchTerms(value))
+    let total = 0
+    for (const { section, heading, rows } of groups) {
+      let count = 0
+      for (const { li, metadata, passage } of rows) {
+        const excerpt = match(metadata, bodies.get(li.dataset.article ?? ""))
+        li.hidden = excerpt === null
+        if (excerpt !== null) count++
+        if (!passage) continue
+        passage.replaceChildren()
+        if (!excerpt) continue
+        for (const part of excerpt.split(/([\p{L}\p{N}\p{M}]+)/gu)) {
+          if (terms.has(part.toLowerCase())) {
+            const mark = document.createElement("mark")
+            mark.textContent = part
+            passage.append(mark)
+          } else {
+            passage.append(part)
+          }
+        }
+      }
+      section.hidden = !count
+      const kind = section.dataset.kind
+      heading.textContent = `${count} ${kind}${count === 1 ? "" : "s"}`
+      total += count
+    }
+    clear.hidden = !field.value
+    error.hidden = !value || phase !== "failed"
+    empty.hidden = total > 0 || phase === "pending" || !error.hidden
+    status.textContent = value && phase === "pending" ? "Searching article text…"
+      : !error.hidden ? "Full text unavailable. Showing metadata matches."
+      : `${total} ${total === 1 ? "match" : "matches"}`
+    status.classList.toggle("sr-only", total > 0 || phase !== "pending")
+  }
+
+  function update() {
+    const url = new URL(location.href)
+    if (field.value) url.searchParams.set("q", field.value)
+    else url.searchParams.delete("q")
+    history.replaceState(history.state, "", url)
+    render()
+  }
+
+  function reset() {
+    field.value = ""
+    update()
+    field.focus()
+  }
+
+  field.addEventListener("input", update)
+  clear.addEventListener("click", reset)
+  document.getElementById("reset-search")!.addEventListener("click", reset)
+  retry.addEventListener("click", () => {
+    phase = "idle"
+    render()
+    field.focus()
+  })
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return
+    event.preventDefault()
+    if (field.value) reset()
+    else document.querySelector<HTMLAnchorElement>("[data-journal-back]")!.click()
+  })
+
+  field.value = new URLSearchParams(location.search).get("q") ?? ""
+  document.getElementById("site-search")!.hidden = false
+  render()
+  field.focus({ preventScroll: true })
+</script>
+
+<style>
+  .search-page { padding-top: 25px; }
+  .search-page :is(button, [data-journal-back]) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    color: var(--link);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .search-page [hidden] { display: none; }
+  [data-journal-back] { margin-bottom: 17px; }
+  h1 {
+    margin-bottom: 22px;
+    font: 400 clamp(39px, 6.5vw, 68px)/1.04 var(--title);
+    letter-spacing: -.05em;
+  }
+  #site-search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, var(--quiet) 65%, var(--base));
+    min-height: 48px;
+    background: var(--box);
+    margin-bottom: 13px;
+  }
+  #site-search:focus-within { outline: 2px solid var(--link); outline-offset: 1px; }
+  #site-search svg { width: 21px; height: 21px; flex: none; stroke: var(--quiet); }
+  #site-query { outline: none; flex: 1; min-width: 0; font-size: 16px; }
+  #site-query::placeholder { color: var(--quiet); }
+  #clear-search { min-height: 30px; font-weight: 400; }
+  #no-matches, section { padding-top: 20px; }
+  #no-matches h2 { font: 400 28px var(--title); }
+  section h2, .project small {
+    color: var(--quiet);
+    text-transform: uppercase;
+    font: 400 11px/1.4 var(--ui);
+    letter-spacing: .035em;
+  }
+  ul { margin-top: 10px; }
+  li { border-top: 1px solid var(--rule); }
+  li a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px;
+    padding: 15px 0;
+    align-items: center;
+    overflow-wrap: anywhere;
+  }
+  .post { grid-template-columns: 92px minmax(0, 1fr) auto; align-items: baseline; }
+  strong { font: 400 clamp(21px, 3.1vw, 26px)/1.17 var(--title); letter-spacing: -.025em; display: block; }
+  .post strong { font-size: clamp(18px, 2.9vw, 24px); }
+  time, small { display: block; font: 14px/1.43 var(--ui); color: var(--quiet); }
+  .project small { margin-bottom: 6px; }
+  .post small { margin-top: 5px; }
+  .project p { margin-top: 3px; font-size: 15px; max-width: 52ch; }
+  .passage:not(:empty) { display: block; margin-top: 5px; color: var(--body); font-size: 15px; line-height: 1.4; }
+  .passage :global(mark) {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--link) 23%, transparent);
+    border-radius: 2px;
+    padding-inline: 1px;
+  }
+  span[aria-hidden="true"] { color: var(--link); }
+  a:hover strong, [data-journal-back]:hover, button:hover {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  @media (max-width: 580px) {
+    .search-page { padding-top: 10px; }
+    [data-journal-back] { margin-bottom: 10px; }
+    h1 { font-size: 36px; margin-bottom: 13px; }
+    .post { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+    time { grid-column: 1/-1; font-size: 13px; }
+    .post strong { font-size: 20px; }
+  }
+  @media (max-width: 360px) {
+    #site-search { gap: 7px; padding-inline: 9px; }
+    #site-query::placeholder { font-size: 14px; }
+  }
+</style>

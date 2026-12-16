@@ -28,3 +28,8 @@ test("matched passages stay short and contain the body hit", () => {
   assert.match(excerpt, /^….*Kojagrat.*…$/)
   assert.ok(excerpt.length < 200)
 })
+
+test("a code query quotes the identifier rather than the first mention of a tool", () => {
+  const body = "llmusage quick start. " + "Documentation ".repeat(18) + "Set LLMUSAGE_INSTALL_DIR."
+  assert.match(matchQuery("llmusage_install_dir")("llmusage", body), /LLMUSAGE_INSTALL_DIR/)
+})
