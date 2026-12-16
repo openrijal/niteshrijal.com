@@ -1,0 +1,164 @@
+---
+// @spec specs/journal-career.md#jc-2
+// @spec specs/journal-career.md#jc-3
+import { getCollection, render } from "astro:content"
+import PageLayout from "@layouts/PageLayout.astro"
+import JourneyLink from "@components/career/JourneyLink.astro"
+import RelatedSection from "@components/career/RelatedSection.astro"
+import TimelineEntry from "@components/career/TimelineEntry.astro"
+import { NCIT_COURSE_URL, NOSK_URL, PARENTS_PROJECTS_URL, publishedEntry } from "@lib/journalCareer"
+
+const RESUME_URL = "https://drive.google.com/file/d/1-mjqEv-7mQEDvgD5j631XiAfAmseUL8c/view?usp=sharing"
+const [work, parents] = await Promise.all([
+  getCollection("work", ({ data }) => !data.draft),
+  publishedEntry("projects", "parents-in-tech"),
+])
+work.sort((a, b) => b.data.dateStart - a.data.dateStart)
+const roles = await Promise.all(work.map(async (entry) => ({
+  ...entry.data,
+  Content: (await render(entry)).Content,
+})))
+const groups = Map.groupBy(roles, (role) => role.company)
+---
+
+<PageLayout title="Career" description="My engineering work across mobile and web, and the open-source communities where I teach and build.">
+  <div class="journal-wrap career">
+    <div class="page-heading-row">
+      <h1>Career</h1>
+      <JourneyLink href={RESUME_URL}>Résumé</JourneyLink>
+    </div>
+
+    <div class="mx-auto max-w-[66ch]">
+      {Array.from(groups, ([company, entries]) => (
+        <section>
+          <h2 class="company">
+            {company ?? "Earlier work"}
+            {company && <small> {entries[entries.length - 1].dateStart} – {entries[0].dateEnd}</small>}
+          </h2>
+          <ol class="mt-6 mb-[15px] ml-[6px]">
+            {entries.map(({ role, dateStart, dateEnd, scope, Content }) => (
+              <TimelineEntry heading="h3" title={role} when={`${dateStart} – ${dateEnd}`} scope={scope}>
+                <Content />
+              </TimelineEntry>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+
+    <RelatedSection title="Community leadership">
+      <JourneyLink slot="link" href="/story/">My story</JourneyLink>
+      <ul class="mt-4">
+        <li>
+          <div>
+            <h3><a href="/story/">Nepal Open Source Klub</a></h3>
+            <p>I founded NOSK as a student so the next class could study our code, change it and share what they built.</p>
+          </div>
+          <JourneyLink href={NOSK_URL}>Visit NOSK</JourneyLink>
+        </li>
+        <li>
+          <div>
+            <h3><a href={parents?.href ?? PARENTS_PROJECTS_URL}>Parents in Tech</a></h3>
+            <p>I started a community for parents who want to build ad-free software for children together.</p>
+          </div>
+          <JourneyLink href={PARENTS_PROJECTS_URL}>See the projects</JourneyLink>
+        </li>
+        <li>
+          <div>
+            <h3>
+              <a href="https://github.com/openrijal/ncit-web-technology" aria-label="NCIT teaching materials for web technology">
+                NCIT teaching materials
+              </a>
+            </h3>
+            <p>C programming assignments, labs and past questions, plus web technology lessons for students in Nepal.</p>
+          </div>
+          <JourneyLink href={NCIT_COURSE_URL}>C course</JourneyLink>
+        </li>
+        <li>
+          <div>
+            <h3>Code for Nepal</h3>
+            <p>Technical guidance for civic projects with developers and volunteers.</p>
+          </div>
+          <JourneyLink href="https://github.com/CodeforNepal/nepalmap_federal">Nepal Map source</JourneyLink>
+        </li>
+      </ul>
+    </RelatedSection>
+  </div>
+</PageLayout>
+
+<style>
+  .career {
+    padding-block: 25px 35px;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  .page-heading-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 22px;
+  }
+
+  h1 {
+    font: 400 clamp(39px, 6.5vw, 68px)/1.04 var(--title);
+    letter-spacing: -0.05em;
+  }
+
+  .company {
+    margin: 7px 0 10px;
+    font: 400 clamp(26px, 4.2vw, 38px)/1.1 var(--title);
+    letter-spacing: -0.038em;
+  }
+
+  small {
+    margin-left: 12px;
+    font: 15px var(--ui);
+    color: var(--quiet);
+    letter-spacing: normal;
+    white-space: nowrap;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding-block: 15px;
+    border-top: 1px solid var(--rule);
+  }
+
+  h3 {
+    font: 400 clamp(21px, 3.1vw, 26px)/1.17 var(--title);
+    letter-spacing: -0.025em;
+  }
+
+  h3 a {
+    display: inline-block;
+    min-height: 24px;
+  }
+
+  h3 a:hover {
+    color: var(--link);
+    text-decoration: underline 1px;
+    text-underline-offset: 4px;
+  }
+
+  p {
+    max-width: 52ch;
+    margin-top: 3px;
+    font-size: 15px;
+    color: var(--body);
+    text-wrap: pretty;
+  }
+
+  @media (max-width: 580px) {
+    .career { padding-top: 19px; }
+    .page-heading-row { gap: 12px; margin-bottom: 13px; }
+    h1 { font-size: clamp(33px, 10vw, 36px); }
+    small { display: block; margin: 7px 0 12px; }
+    li { display: block; padding-block: 14px 8px; }
+    p { font-size: 15.5px; margin-bottom: 3px; }
+  }
+</style>

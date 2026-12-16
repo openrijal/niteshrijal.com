@@ -6,6 +6,8 @@ function entryIdFromPath({ entry }: { entry: string }): string {
   return entry.replace(/\.(md|mdx)$/, "").replace(/\/index$/, "")
 }
 
+// @spec specs/journal-career.md#jc-2
+const workYear = z.number().int().min(1000).max(9999)
 const work = defineCollection({
   loader: glob({
     pattern: "**/*.{md,mdx}",
@@ -13,10 +15,12 @@ const work = defineCollection({
     generateId: entryIdFromPath,
   }),
   schema: z.object({
-    company: z.string(),
+    company: z.string().optional(),
     role: z.string(),
-    dateStart: z.coerce.date(),
-    dateEnd: z.union([z.coerce.date(), z.string()]),
+    scope: z.string().optional(),
+    dateStart: workYear,
+    dateEnd: z.union([workYear, z.literal("Present")]),
+    draft: z.boolean().optional(),
   }),
 })
 
