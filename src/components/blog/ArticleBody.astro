@@ -96,7 +96,7 @@
   .zoom :global(img) { display: block; width: max(100%, 920px); height: auto; max-width: none; margin: 0; padding: 0; }
   .caption { font-size: 13px; color: var(--quiet); }
   @media (prefers-reduced-motion: reduce) {
-    .body :global(.loading-animation), .zoom :global(.loading-animation) { visibility: hidden; }
+    .body :global(.loading-animation), .zoom :global(.loading-animation) { opacity: 0; }
   }
   @media (max-width: 520px) {
     .body { font-size: 17px; line-height: 1.55; }
