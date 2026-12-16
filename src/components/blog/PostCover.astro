@@ -1,0 +1,52 @@
+---
+import type { Post } from "@lib/journalPosts"
+
+interface Props {
+  post: Post
+  eager: boolean
+}
+
+const { post: { cover, id, image }, eager } = Astro.props
+const loading = eager ? "eager" : "lazy"
+const shelf = ["chandra-and-the-night-lotus", "garuda-and-the-long-flight", "hanuman-and-the-sun"]
+---
+
+<span class:list={["print", cover]} data-post={id} aria-hidden="true">
+  {cover === "shelf" ? (
+    shelf.map((book) => <img src={`/images/journal/${book}.webp`} alt="" loading="lazy" decoding="async" />)
+  ) : cover === "specpasa" ? (
+    <>
+      <img class="light" src={image} alt="" loading="lazy" decoding="async" />
+      <img class="night" src="/images/journal/specpasa-dark.webp" alt="" loading="lazy" decoding="async" />
+    </>
+  ) : (
+    <img src={image ?? `/images/blog/${cover}.svg`} alt="" loading={loading} decoding="async" />
+  )}
+</span>
+
+<style>
+  .print {
+    display: block;
+    width: 100%;
+    aspect-ratio: var(--cover-ratio, 1.72);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--box);
+  }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 42%; min-width: 0; }
+  .moon img { object-position: right center; }
+  .worker img { object-position: center; }
+  .editor { background-color: #255064; }
+  [data-post="google-ai-coding-tools-confusion"] { background-color: #4d3e5e; }
+  [data-post="bye-idx-hello-firebase-studio"] { background-color: #633640; }
+  [data-post="hello-idx"] { background-color: #263d58; }
+  .shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; }
+  .specpasa img { object-position: top; }
+  .night, :global(html.dark) .light { display: none; }
+  :global(html.dark) .night { display: block; }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .print:not(.shelf) img { transition: transform 350ms var(--out); }
+    :global(a:hover) .print:not(.shelf) img { transform: scale(1.04); }
+  }
+</style>

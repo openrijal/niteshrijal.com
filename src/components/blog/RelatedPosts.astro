@@ -1,0 +1,79 @@
+---
+import ParentUpdates from "@components/projects/ParentUpdates.astro"
+import { PARENTS_PROJECTS_URL } from "@lib/journalLinks"
+import { birthday, type Post } from "@lib/journalPosts"
+import { bookshelf, familyPosts } from "@lib/projectCatalogue"
+import { formatDate } from "@lib/utils"
+
+// @spec WRITING-004 JRN-008
+interface Props {
+  post: Post
+  posts: Post[]
+  projectLinks: ReadonlyMap<string, string>
+}
+
+const { post, posts, projectLinks } = Astro.props
+const parents = projectLinks.get("parents-in-tech")
+const shelf = parents && bookshelf
+const family = Object.values(familyPosts)
+const isFamily = family.includes(post.href)
+const personal = post.id === birthday
+const destinations = new Map([
+  ["/blog/introducing-llmusage/", { label: "Try the commands", href: projectLinks.get("llmusage") }],
+  ["/blog/why-spec-generation-must-be-collaborative/", { label: "See SpecPasa", href: projectLinks.get("specpasa") }],
+  [familyPosts.narration, { label: "Try a story", href: shelf }],
+  [familyPosts.factory, { label: "Explore Balakatha", href: shelf }],
+  [familyPosts.origin, { label: "Visit the bookshelf", href: shelf }],
+  ["/blog/opensource-and-innersource/", { label: "How NOSK began", href: "/story/" }],
+])
+const action = destinations.get(post.href)
+const chosen = isFamily ? family : personal ? ["/blog/opensource-and-innersource/", familyPosts.origin] : null
+const related = chosen
+  ? chosen.flatMap((href) => posts.filter((item) => item.href === href && href !== post.href))
+  : posts.filter((item) => item.id !== post.id && item.group === post.group).slice(0, 2)
+const [section, label, href] = isFamily ? ["Parents in Tech", "Explore", parents ?? PARENTS_PROJECTS_URL]
+  : personal ? ["More from Nepal", "My story", "/story/"] : ["More from the blog", "All posts", "/blog/"]
+---
+
+{action?.href && <a class="more action" href={action.href}>{action.label} <span aria-hidden="true">→</span></a>}
+<section aria-labelledby="related">
+  <div class="flex items-center justify-between gap-3">
+    <h2 id="related">{section}</h2>
+    <a class="more" href={href}>{label} <span aria-hidden="true">→</span></a>
+  </div>
+  {related.map((other) => (
+    <a class="row" href={other.href}>
+      <time datetime={other.date.toISOString().slice(0, 10)}>{formatDate(other.date)}</time>
+      <span>{other.title}</span>
+      <span aria-hidden="true">→</span>
+    </a>
+  ))}
+  {isFamily && <ParentUpdates />}
+</section>
+
+<style>
+  section { border-top: 1px solid var(--rule); margin-top: 22px; padding-top: 21px; }
+  h2 { font: 400 clamp(22px, 3.8vw, 29px)/1.1 var(--title); letter-spacing: -.038em; color: var(--ink); margin: 0; }
+  a { text-decoration: none; }
+  .more { display: inline-flex; align-items: center; min-height: 36px; flex: none; gap: 5px; color: var(--link); font: 700 14px var(--ui); }
+  .action { margin-top: 18px; }
+  .row {
+    display: grid;
+    grid-template-columns: 92px 1fr auto;
+    align-items: baseline;
+    gap: 17px;
+    color: var(--ink);
+    font: 400 clamp(18px, 2.9vw, 26px)/1.17 var(--title);
+    letter-spacing: -.02em;
+    text-wrap: pretty;
+    padding: 14px 0;
+  }
+  .row + .row { border-top: 1px solid var(--rule); }
+  time { font: 14px/1.4 var(--ui); color: var(--quiet); letter-spacing: normal; }
+  .row [aria-hidden] { font: 17px var(--ui); color: var(--link); }
+  .row:hover span, .more:hover { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  @media (max-width: 580px) {
+    .row { grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 20px; }
+    time { grid-column: 1/-1; font-size: 13px; }
+  }
+</style>

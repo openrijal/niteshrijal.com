@@ -1,0 +1,43 @@
+---
+// @spec specs/journal-projects.md#discovery
+interface Props {
+  href: string
+  primary?: boolean
+  context?: string
+}
+
+const { href, primary, context } = Astro.props
+---
+
+<a href={href} class:list={{ primary }}>
+  <slot />{context && <span class="sr-only"> for {context}</span>}
+  <span aria-hidden="true">{href.startsWith("https://") ? "↗" : "→"}</span>
+</a>
+
+<style>
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 36px;
+    color: var(--link);
+    font: 700 14px/1.35 var(--ui);
+  }
+  a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  a.primary {
+    min-height: 39px;
+    padding: 10px 15px;
+    border-radius: 6px;
+    background: var(--link);
+    color: var(--base);
+    justify-content: center;
+    gap: 8px;
+  }
+  a.primary:hover { filter: brightness(1.06); text-decoration: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .primary { transition: transform 160ms var(--out); }
+    .primary:active { transform: scale(.97); }
+  }
+  @media (max-width: 645px) { a.primary { padding-inline: 12px; } }
+  @media (max-width: 350px) { a { font-size: 13px; } }
+</style>

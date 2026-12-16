@@ -1,0 +1,102 @@
+---
+// @spec specs/journal-career.md#jc-2
+// @spec specs/journal-career.md#jc-4
+interface Props {
+  when: string
+  title: string
+  scope?: string
+  heading?: "h2" | "h3"
+}
+
+const { when, title, scope, heading: Heading = "h2" } = Astro.props
+---
+
+<li>
+  <div class="period">{when}</div>
+  <div class="heading">
+    <Heading>{title}</Heading>
+    {scope && <span class="scope">{scope}</span>}
+  </div>
+  <slot />
+</li>
+
+<style>
+  li {
+    position: relative;
+    padding: 0 0 25px 25px;
+    border-left: 1px solid color-mix(in srgb, var(--link) 48%, var(--base));
+  }
+
+  li:last-child {
+    border-color: transparent;
+    padding-bottom: 0;
+  }
+
+  li::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    position: absolute;
+    left: -6.5px;
+    top: 2px;
+    border: 2px solid var(--link);
+    border-radius: 50%;
+    background: var(--base);
+    box-shadow: 0 0 0 3px var(--base);
+  }
+
+  .period {
+    font: 700 11.4px/1.4 var(--ui);
+    letter-spacing: 0.107em;
+    text-transform: uppercase;
+    color: var(--link);
+  }
+
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 15px;
+    margin: 7px 0 10px;
+    font: 400 clamp(26px, 4.2vw, 38px)/1.1 var(--title);
+    letter-spacing: -0.038em;
+    text-wrap: pretty;
+  }
+
+  .scope {
+    border-left: 1px solid var(--rule);
+    padding-left: 12px;
+    font: 400 clamp(15px, 2.2vw, 18px)/1.4 var(--ui);
+    letter-spacing: normal;
+    color: var(--quiet);
+  }
+
+  li > :global(p) {
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--body);
+    text-wrap: pretty;
+  }
+
+  li > :global(p + p) { margin-top: 9px; }
+
+  @media (max-width: 580px) {
+    li { padding: 0 0 20px 18px; }
+    li > :global(p) { font-size: 16px; }
+  }
+
+  @media (max-width: 420px) {
+    .scope { flex-basis: 100%; padding-left: 0; border: 0; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      38% { opacity: 0.18; }
+    }
+    li::before { animation: pulse 740ms ease both; }
+    li:nth-child(2)::before { animation-delay: 150ms; }
+    li:nth-child(3)::before { animation-delay: 300ms; }
+    li:nth-child(4)::before { animation-delay: 450ms; }
+  }
+</style>

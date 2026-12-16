@@ -1,0 +1,106 @@
+---
+import SectionHeading from "@components/journal/SectionHeading.astro"
+import PostCards from "@components/blog/PostCards.astro"
+import { birthday, publishedPosts } from "@lib/journalPosts"
+
+// @spec WRITING-001
+const posts = await publishedPosts()
+const pin = posts.find((post) => post.id === birthday)
+const latest = posts.filter((post) => post.id !== birthday).slice(0, 3)
+---
+
+{posts.length > 0 && (
+  <section aria-labelledby="from-the-blog">
+    <SectionHeading id="from-the-blog" title="From the blog" action={{ label: "All posts", href: "/blog/" }} flush />
+    {pin && (
+      <a class="pin" href={pin.href} title={pin.title}>
+        <span class="sky"><img src="/images/blog/moon.svg" width="1000" height="360" alt="" loading="lazy" /></span>
+        <span class="copy">
+          <span class="label">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.9">
+              <path d="M14 3l7 7m-5-5-7 4-3-1-2 2 10 10 2-2-1-3 4-7M9 15l-6 6" />
+            </svg>
+            Pinned &nbsp;·&nbsp; Personal
+          </span>
+          <strong>My birthday follows <em>the moon.</em></strong>
+          <span class="excerpt">My passport says October 15. My family waits for the full moon at the end of Dashain.</span>
+          <span class="read">Read my story <span aria-hidden="true">→</span></span>
+        </span>
+      </a>
+    )}
+    {latest.length > 0 && <div class:list={{ "mt-4": !pin }}><PostCards posts={latest} home /></div>}
+  </section>
+)}
+
+<style>
+  .pin {
+    display: flex;
+    align-items: center;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: clamp(210px, 32.8vw, 334px);
+    background: #16233c;
+    border-radius: 12px;
+    padding: clamp(20px, 3.5vw, 42px) clamp(24px, 4vw, 42px);
+    margin: 16px 0 clamp(19px, 3vw, 33px);
+    text-decoration: none;
+  }
+  .sky { position: absolute; inset: 0; z-index: -1; }
+  .sky img { width: 100%; height: 100%; object-fit: cover; object-position: right center; }
+  .sky::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #111b30fd, #121e35ec 21%, #111c33ac 42%, #131c3400 72%);
+  }
+  .copy { max-width: 55%; display: flex; align-items: flex-start; flex-direction: column; color: #fff5d8; }
+  .label, .read { display: flex; gap: 7px; align-items: center; color: #ffce89; line-height: 1.15; font-weight: 700; }
+  .label { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+  .label svg { flex: none; }
+  strong { font: 400 clamp(30px, 4.9vw, 52px)/1.02 var(--title); letter-spacing: -.044em; margin: 11px 0 10px; text-wrap: balance; }
+  em { color: #ffcf89; white-space: nowrap; }
+  .excerpt { font-size: clamp(15px, 2.1vw, 18px); line-height: 1.38; color: #f3ede2; max-width: 44ch; text-wrap: pretty; }
+  .read { margin-top: 17px; font-size: 15px; }
+  @media (hover: hover) and (pointer: fine) {
+    .pin:hover .read { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .sky, .read span { transition: transform 350ms var(--out); }
+    .pin:hover .sky { transform: scale(1.019); }
+    .pin:hover .read span { transform: translateX(3px); }
+  }
+  @media (max-width: 645px) {
+    .pin { min-height: 199px; padding: 20px; }
+    .copy { max-width: 58%; }
+    .excerpt { font-size: 14px; }
+    .label { font-size: 10.5px; }
+    strong { font-size: 29px; }
+    .read { margin-top: 12px; font-size: 14px; }
+    .sky::after { background: linear-gradient(90deg, #111b30fc, #121e35c4 47%, #121e3500 77%); }
+  }
+  @media (max-width: 520px) {
+    .pin { min-height: 182px; padding: 19px; margin-top: 10px; }
+    .copy { max-width: 62%; }
+    .label { letter-spacing: .05em; }
+    strong { font-size: clamp(26px, 6vw, 30px); }
+    .excerpt { display: none; }
+    .read { margin-top: 7px; }
+    .sky::after { background: linear-gradient(90deg, #111b30f5 0%, #121e35b9 37%, #121e3500 71%); }
+  }
+  @media (max-width: 409px) {
+    .pin { padding: 18px 16px; min-height: 176px; }
+    .copy { max-width: 60%; }
+    .label { font-size: 10px; gap: 4px; letter-spacing: .03em; }
+    .sky img { object-position: calc(100% + 18px) center; }
+    .sky::after { background: linear-gradient(90deg, #111b30fc 4%, #101c33a8 41%, #101c3300 76%) right -18px center / 106% 100% no-repeat; }
+  }
+  @media (max-width: 340px) {
+    .pin { min-height: 165px; }
+    .copy { max-width: 58%; }
+    .label { font-size: 9px; letter-spacing: normal; }
+    strong { font-size: 24px; }
+    .sky img { object-position: calc(100% + 24px) center; }
+    .sky::after { background-size: 110% 100%; background-position: right -24px center; }
+  }
+</style>

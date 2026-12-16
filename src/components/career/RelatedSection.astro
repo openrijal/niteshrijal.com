@@ -1,0 +1,26 @@
+---
+interface Props {
+  title: string
+}
+---
+
+<section class="mt-[26px] border-t border-[var(--rule)] pt-[14px]">
+  <div class="mb-[5px] flex items-center gap-[clamp(6px,2.5vw,18px)]">
+    <h2>{Astro.props.title}</h2>
+    <span class="h-px flex-1 bg-[var(--rule)]"></span>
+    <slot name="link" />
+  </div>
+  <slot />
+</section>
+
+<style>
+  h2 {
+    min-width: 0;
+    font: 400 clamp(23px, 3.7vw, 38px)/1.45 var(--title);
+    letter-spacing: -0.035em;
+  }
+
+  @media (max-width: 377px) {
+    h2 { font-size: 20px; }
+  }
+</style>

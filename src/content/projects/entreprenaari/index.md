@@ -1,6 +1,6 @@
 ---
 title: "Entreprenaari"
-summary: "Building an ecosystem for women entrepreneurs."
+summary: "A marketplace and community for women entrepreneurs."
 date: "Apr 1 2024"
 tags:
 - entrepreneurship
@@ -17,4 +17,4 @@ At Entreprenaari, the words “Entrepreneur” and “Naari” (Sanskrit for “
 
 Entreprenaari is building an ecosystem for women entrepreneurs. Their curated hybrid marketplace is designed to empower under-represented female founders. Beyond just providing visibility, they offer mentorship, resources, and networking opportunities essential for these businesses to thrive in today’s dynamic market.
 
-<a href="https://entreprenaari.com/pages/about-us" target="_blank">Learn More &rarr;</a>
+[About Entreprenaari](https://entreprenaari.com/pages/about-us)

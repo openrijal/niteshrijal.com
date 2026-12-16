@@ -1,0 +1,60 @@
+---
+import TextLink from "@components/journal/TextLink.astro"
+import type { Project } from "@lib/projectCatalogue"
+
+// @spec specs/journal-projects.md#discovery JRN-004
+interface Props {
+  project: Project
+  nested?: boolean
+}
+
+const { project, nested } = Astro.props
+const { id, title, summary, href, tags, group, kind, actions } = project
+const Heading = nested ? "h3" : "h2"
+const owner = group === "Personal tools" ? "@openrijal" : ""
+---
+
+<li data-group={group} data-terms={[id, group, owner, ...tags].join(" ")}>
+  <div>
+    <div class="kind">{kind}</div>
+    <Heading class="title"><a href={href}>{title}</a></Heading>
+    <p>{summary}</p>
+  </div>
+  <div class="actions">
+    {actions.map(action => (
+      <TextLink href={action.href} context={action.label.includes(title) ? undefined : title}>
+        {action.label}
+      </TextLink>
+    ))}
+  </div>
+</li>
+
+<style>
+  .kind {
+    margin-bottom: 6px;
+    font: 400 11px/1.4 var(--ui);
+    letter-spacing: .035em;
+    text-transform: uppercase;
+    color: var(--quiet);
+  }
+  li:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding-block: 15px;
+    gap: 12px;
+    border-top: 1px solid var(--rule);
+    overflow-wrap: anywhere;
+  }
+  .title { color: var(--ink); font: 400 clamp(21px, 3.1vw, 26px)/1.17 var(--title); letter-spacing: -.025em; }
+  p { font: 15px/1.45 var(--ui); max-width: 52ch; margin-top: 3px; color: var(--body); text-wrap: pretty; }
+  .actions { display: grid; gap: 3px; max-width: 174px; justify-items: end; }
+  .actions :global(a) { min-height: 29px; text-align: right; }
+  .title a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  @media (max-width: 580px) {
+    li:not([hidden]) { display: block; padding-block: 14px 8px; }
+    li p { font-size: 15.5px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0 14px; max-width: none; margin-top: 3px; }
+    .actions :global(a) { text-align: left; }
+  }
+</style>

@@ -29,7 +29,7 @@ llmusage summary
 
 That's basically it.
 
-And now you can ask your OpenClaw agent to install `llmusage` and then ask questions like: ** show me my llm usage in last 7 days ** or ** how much did i spend on claude code in last 30 days **.
+And now you can ask your OpenClaw agent to install `llmusage` and then ask questions like: **show me my llm usage in last 7 days** or **how much did i spend on claude code in last 30 days**.
 
 ![OpenClaw agent using llmusage to answer questions about llm usage](./openclaw_using_llmusage.png)    
 
@@ -94,7 +94,7 @@ llmusage daily --days 30 --json   # machine-readable output
 
 You can also filter down to a single tool. Here's what my Cursor usage looked like today:
 
-![llmusage daily --provider cursor — drilling into Cursor-only costs](./llmusage_provider.png)
+![llmusage daily \-\-provider cursor — drilling into Cursor-only costs](./llmusage_provider.png)
 
 ### `detail`
 Goes per-record. Good if you want to audit a specific session or figure out which model ran up costs on a particular day:

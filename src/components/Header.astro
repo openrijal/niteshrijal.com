@@ -1,107 +1,246 @@
 ---
-import { SITE, LINKS } from "@consts"
-import { cn } from "@lib/utils"
-const { pathname } = Astro.url
-const subpath = pathname.match(/[^/]+/g)
-import Container from "@components/Container.astro"
+import { LINKS, RESUME_URL } from "@consts"
+
+// @spec JRN-002
+const section = Astro.url.pathname.split("/")[1]
+const active = section && section !== "story" ? `/${section}/` : "/"
 ---
 
-<header id="header" class="fixed top-0 w-full h-16 z-50 ">
-  <Container size="md">
-    <div class="relative h-full w-full">
-      <div class="absolute left-0 top-1/2 -translate-y-1/2 flex gap-1 font-semibold">
-        <a href="/" class="flex gap-1 text-current hover:text-black dark:hover:text-white transition-colors duration-300 ease-in-out">
-          <img src="/brand.png" class="size-5" alt="logo" />
-          <div>
-            {SITE.TITLE}
-          </div>
-        </a>
-      </div>
-
-    <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-      <nav class="hidden md:flex items-center justify-center text-sm gap-1">
-        {
-          LINKS.map((LINK) => (
-            <a href={LINK.HREF} class={cn("h-8 rounded-full px-3 text-current", "flex items-center justify-center", "transition-colors duration-300 ease-in-out", pathname === LINK.HREF || "/" + subpath?.[0] === LINK.HREF ? "bg-black dark:bg-white text-white dark:text-black" : "hover:bg-black/5 dark:hover:bg-white/20 hover:text-black dark:hover:text-white")}>
-              {LINK.TEXT}
-            </a>
-          ))
-        }
-      </nav>
-    </div>
-
-    <div class="buttons absolute right-0 top-1/2 -translate-y-1/2 flex gap-1">
-      <a href="/search" aria-label={`Search blog posts and projects on ${SITE.TITLE}`} class={cn("hidden md:flex", "size-9 rounded-full p-2 items-center justify-center", "bg-transparent hover:bg-black/5 dark:hover:bg-white/20", "stroke-current hover:stroke-black hover:dark:stroke-white", "border border-black/10 dark:border-white/25", "transition-colors duration-300 ease-in-out", pathname === "/search" || "/" + subpath?.[0] === "/search" ? "pointer-events-none bg-black dark:bg-white text-white dark:text-black" : "")}>
-        <svg class="size-full">
-          <use href="/ui.svg#search"></use>
-        </svg>
-      </a>
-
-      <a href="/rss.xml" target="_blank" aria-label={`Rss feed for ${SITE.TITLE}`} class={cn("hidden md:flex", "size-9 rounded-full p-2 items-center justify-center", "bg-transparent hover:bg-black/5 dark:hover:bg-white/20", "stroke-current hover:stroke-black hover:dark:stroke-white", "border border-black/10 dark:border-white/25", "transition-colors duration-300 ease-in-out")}>
-        <svg class="size-full">
-          <use href="/ui.svg#rss"></use>
-        </svg>
-      </a>
-
-      <a href="https://drive.google.com/file/d/1-mjqEv-7mQEDvgD5j631XiAfAmseUL8c/view?usp=sharing" target="_blank" aria-label={`Nitesh Rijal's Resume`} class={cn("hidden md:flex", "size-9 rounded-full p-2 items-center justify-center", "bg-transparent hover:bg-black/5 dark:hover:bg-white/20", "stroke-current hover:stroke-black hover:dark:stroke-white", "border border-black/10 dark:border-white/25", "transition-colors duration-300 ease-in-out")}>
-        <svg class="size-full">
-          <use href="/ui.svg#download"></use>
-        </svg>
-      </a>
-
-      <button id="header-theme-button" aria-label={`Toggle light and dark theme`} class={cn("hidden md:flex", "size-9 rounded-full p-2 items-center justify-center", "bg-transparent hover:bg-black/5 dark:hover:bg-white/20", "stroke-current hover:stroke-black hover:dark:stroke-white", "border border-black/10 dark:border-white/25", "transition-colors duration-300 ease-in-out")}>
-        <svg class="size-full block dark:hidden">
-          <use href="/ui.svg#sun"></use>
-        </svg>
-        <svg class="size-full hidden dark:block">
-          <use href="/ui.svg#moon"></use>
-        </svg>
-      </button>
-
-      <button id="header-drawer-button" aria-label={`Toggle drawer open and closed`} class={cn("flex md:hidden", "size-9 rounded-full p-2 items-center justify-center", "bg-transparent hover:bg-black/5 dark:hover:bg-white/20", "stroke-current hover:stroke-black hover:dark:stroke-white", "border border-black/10 dark:border-white/25", "transition-colors duration-300 ease-in-out")}>
-        <svg id="drawer-open" class="size-full">
-          <use href="/ui.svg#menu"></use>
-        </svg>
-        <svg id="drawer-close" class="size-full">
-          <use href="/ui.svg#x"></use>
-        </svg>
-      </button>
-    </div>
+<header class="mast">
+  <div class="wordmark flex items-center">
+    <a class="brand" href="/" aria-label="PLANET-N home">PLANET-N</a>
+    <a class="journey" href="/story/" aria-label="My story, from Nepal to the U.S." title="My story, from Nepal to the U.S.">
+      <span>🇳🇵</span><span>✈️</span><span>🇺🇸</span><span>👨‍💻</span>
+    </a>
   </div>
-  </Container>
+  <nav aria-label="Main">
+    {LINKS.map(({ TEXT, HREF }) => (
+      <a href={HREF} aria-current={active === HREF ? "page" : undefined}>{TEXT}</a>
+    ))}
+  </nav>
+  <div class="utility flex items-center">
+    <a href="/search/" aria-label="Search posts and projects" aria-keyshortcuts="/ Control+k Meta+k" data-hint="Search  /" aria-current={section === "search" ? "page" : undefined}>
+      <svg aria-hidden="true"><use href="/ui.svg#search" /></svg>
+    </a>
+    <a href="/rss.xml" aria-label="RSS feed" data-hint="RSS feed ↗" target="_blank" rel="noopener noreferrer">
+      <svg aria-hidden="true"><use href="/ui.svg#rss" /></svg>
+    </a>
+    <a href={RESUME_URL} aria-label="Open my résumé" data-hint="Résumé ↗" target="_blank" rel="noopener noreferrer">
+      <svg aria-hidden="true"><use href="/ui.svg#download" /></svg>
+    </a>
+    <button type="button" id="theme-switch" aria-label="Toggle light and dark mode" data-hint="Switch to night" hidden>
+      <svg class="hidden dark:block" aria-hidden="true"><use href="/ui.svg#moon" /></svg>
+      <svg class="dark:hidden" aria-hidden="true"><use href="/ui.svg#sun" /></svg>
+    </button>
+  </div>
 </header>
 
+<script>
+  // @spec JRN-002 JRN-004
+  const header = document.querySelector("header.mast")!
+  const updateHeader = () => header.classList.toggle("below", scrollY > 5)
+  updateHeader()
+  window.addEventListener("scroll", updateHeader, { passive: true })
+
+  const back = document.querySelector<HTMLAnchorElement>("[data-journal-back]")
+  const field = document.querySelector<HTMLInputElement>("#site-query")
+  const plainClick = (event: MouseEvent) => !event.defaultPrevented && !event.button &&
+    !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey
+  // The browser's Back button can revisit an article heading or #top. Our
+  // labelled link returns to the previous document, including its filters.
+  const navigation = (window as Window & {
+    navigation?: {
+      currentEntry: NavigationHistoryEntry | null
+      entries(): NavigationHistoryEntry[]
+      traverseTo(key: string): void
+    }
+  }).navigation
+  const prior = navigation?.entries().slice(0, navigation.currentEntry?.index)
+    .reverse().find(entry => !entry.sameDocument)
+  const source = prior?.url ?? document.referrer
+  const previous = source && new URL(source)
+  if (back && previous && previous.origin === location.origin && history.length > 1) {
+    const section = previous.pathname.split("/")[1]
+    const labels: Record<string, string> = {
+      "": "Home", search: "search", projects: "projects", blog: "the blog", career: "Career", story: "my story",
+    }
+    const detail = previous.pathname.split("/")[2]
+    const label = detail && section === "blog" ? "the article" : labels[section]
+    if (label) {
+      back.href = previous.href
+      back.textContent = `← Back to ${label}`
+      back.addEventListener("click", event => {
+        if (!plainClick(event)) return
+        if (navigation && prior) {
+          event.preventDefault()
+          navigation.traverseTo(prior.key)
+        } else if (!navigation && !location.hash) {
+          event.preventDefault()
+          history.back()
+        }
+      })
+    }
+  }
+
+  if (field && back) {
+    header.querySelector<HTMLAnchorElement>('a[href="/search/"]')?.addEventListener("click", event => {
+      if (!plainClick(event)) return
+      event.preventDefault()
+      back.click()
+    })
+  }
+
+  document.addEventListener("keydown", event => {
+    if (event.defaultPrevented || event.isComposing || event.altKey || document.querySelector("dialog[open]")) return
+    const target = event.target
+    if (target instanceof HTMLElement &&
+      (target.isContentEditable || target.matches("input, textarea, select"))) return
+    const shortcut = event.ctrlKey || event.metaKey
+    if (event.key === "Escape" && !field && !shortcut && back) {
+      event.preventDefault()
+      back.click()
+    }
+    if ((event.key === "/" && !shortcut) || (shortcut && !event.shiftKey && event.key.toLowerCase() === "k")) {
+      event.preventDefault()
+      if (field) field.focus()
+      else location.assign("/search/")
+    }
+  })
+</script>
+
 <style>
-  #header-drawer-button > #drawer-open {
-    @apply block;
+  .mast {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    padding: 10px clamp(14px, 3.7vw, 40px);
+    min-height: 65px;
+    background: var(--top);
+    color: var(--cap);
+    transition: background-color 180ms ease;
   }
 
-  #header-drawer-button > #drawer-close {
-    @apply hidden;
+  .mast.below {
+    box-shadow: 0 1px var(--rule);
+    background: var(--base);
+    color: var(--ink);
   }
 
-  #header-drawer-button.open > #drawer-open {
-    @apply hidden;
+  .wordmark { gap: 6px; white-space: nowrap; flex: none; }
+  .brand { font: 700 17px/40px var(--ui); letter-spacing: -.045em; }
+  .journey { display: flex; align-items: center; gap: 2px; height: 42px; font-size: 17px; }
+  .journey span { transition: transform 200ms var(--out); }
+  nav { display: flex; gap: clamp(12px, 2.3vw, 30px); font-size: 14px; line-height: 1; }
+  nav a { display: flex; align-items: center; min-height: 42px; position: relative; }
+  nav a:hover { color: var(--link); }
+  nav a[aria-current] { font-weight: 700; }
+  nav a[aria-current]::after {
+    content: "";
+    position: absolute;
+    height: 2px;
+    background: var(--highlight);
+    inset: auto 0 5px;
+    border-radius: 3px;
   }
 
-  #header-drawer-button.open > #drawer-close {
-    @apply block;
+  .utility { gap: 6px; }
+  .utility > :is(a, button) {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 35px;
+    height: 35px;
+    flex: none;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+    transition: color 160ms ease, border-color 160ms ease, transform 160ms var(--out);
+  }
+  .utility [hidden] { display: none; }
+  .utility svg { width: 19px; height: 19px; stroke: currentColor; transition: transform 210ms var(--out); }
+  .utility [aria-current] { color: var(--highlight); background: var(--base); }
+  .utility [data-hint]::before { content: ""; position: absolute; inset: -4px -1px; }
+  .utility [data-hint]::after {
+    content: attr(data-hint);
+    font: 13px var(--ui);
+    position: absolute;
+    top: calc(100% + 9px);
+    right: 0;
+    white-space: nowrap;
+    color: var(--base);
+    background: var(--ink);
+    padding: 6px 9px;
+    border-radius: 5px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+  .utility [aria-pressed="true"]::after { content: "Switch to day"; }
+  .utility :focus-visible::after { opacity: 1; }
+  .utility :focus-visible { outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) {
+    .utility [data-hint]:hover { color: var(--link); border-color: var(--link); }
+    .utility [data-hint]:hover::after { opacity: 1; transition-delay: 320ms; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .utility [data-hint]:active { transform: scale(.97); }
+    .journey:hover span:nth-child(2) { transform: translate(3px,-4px) rotate(-8deg); }
+    .utility a[href="/search/"]:hover svg { transform: scale(1.11) rotate(-8deg); }
+    .utility a[href="/rss.xml"]:hover svg { animation: ping .55s ease; }
+    .utility a[href^="https"]:hover svg { transform: translateY(2px); }
+    .utility button:hover svg { transform: rotate(-22deg); }
+    .utility button:focus svg { animation: rise 280ms var(--out); }
+  }
+  @keyframes ping { 38% { opacity: .18; } }
+  @keyframes rise {
+    from { transform: rotate(-52deg) scale(.76); }
+    80% { transform: rotate(4deg) scale(1.04); }
+  }
+
+  @media (min-width: 920px) {
+    .mast { padding: 14px 5vw; }
+    .brand, .journey { font-size: 20px; }
+    .journey { gap: 4px; }
+    nav { font-size: 16px; gap: 36px; }
+    .utility { gap: 8px; }
+    .utility > :is(a, button) { width: 39px; height: 39px; }
+  }
+  @media (max-width: 646px) {
+    .mast {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0 7px;
+      padding: 7px clamp(13px, 4vw, 27px) 4px;
+    }
+    .utility { grid-area: 1/2; gap: 5px; }
+    .utility [data-hint]::after { top: calc(100% + 46px); }
+    nav { grid-column: 1/-1; justify-content: space-between; padding-inline: 2px; gap: 0; font-size: 15px; }
+    nav a { min-height: 37px; }
+    nav a[aria-current]::after { bottom: 1px; }
+    .utility > :is(a, button) { width: 36px; height: 36px; }
+  }
+  @media (max-width: 520px) {
+    .utility { gap: 3px; }
+    .wordmark { gap: 5px; }
+    .journey { font-size: 16px; gap: 1px; }
+    .brand { font-size: 16px; }
+  }
+  @media (max-width: 377px) {
+    .mast { padding-inline: 12px; gap: 0; }
+    .brand, .journey { font-size: 15px; }
+    .utility > :is(a, button) { width: 34px; height: 34px; }
+    nav { font-size: 14px; }
+  }
+  @media (max-width: 329px) {
+    .mast { padding-inline: 8px; }
+    .wordmark { gap: 3px; }
+    .brand { font-size: 13.5px; }
+    .journey { font-size: 13px; gap: 0; }
+    .utility > :is(a, button) { width: 32px; height: 32px; }
+    .utility svg { width: 18px; height: 18px; }
+    nav { padding-inline: 4px; }
   }
 </style>
-
-<script is:inline>
-  function toggleDrawer() {
-    const drawer = document.getElementById("drawer")
-    const drawerButton = document.getElementById("header-drawer-button")
-    drawer?.classList.toggle("open")
-    drawerButton?.classList.toggle("open")
-  }
-
-  function initializeDrawerButton() {
-    const drawerButton = document.getElementById("header-drawer-button")
-    drawerButton?.addEventListener("click", toggleDrawer)
-  }
-
-  document.addEventListener("astro:after-swap", initializeDrawerButton)
-  initializeDrawerButton()
-</script>

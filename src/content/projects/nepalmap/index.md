@@ -1,6 +1,6 @@
 ---
 title: "Nepal Map"
-summary: "Nepal Map makes data on Nepal more accessible and understandable."
+summary: "An archive of work to make regional data about Nepal easier to explore."
 date: "Mar 26 2020"
 tags:
 - opensource
@@ -10,13 +10,11 @@ tags:
 - django
 - django rest framework
 - vue
-demoUrl: https://nepalmap.org/
 repoUrl: https://github.com/CodeforNepal/nepalmap_federal
-aboutUrl: https://nepalmap.org/about
 ---
 
-Nepal Map makes data on Nepal more accessible and understandable.
+Nepal Map was a Code for Nepal project to make regional data more accessible and understandable.
 
-NepalMap is of great use to journalists, students, academics and others who are interested in using data to learn about Nepal.
+Journalists, students and academics could explore the data to learn about Nepal.
 
-This tool is a friendly and reliable resource for journalists who want to use data to tell stories or discover stories that are of public interest.
+The source shows how the project organized the data so journalists could use it to find and tell stories of public interest.

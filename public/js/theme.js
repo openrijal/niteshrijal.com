@@ -1,67 +1,42 @@
-function changeTheme() {
-  const element = document.documentElement
-  const theme = element.classList.contains("dark") ? "light" : "dark"
+// @spec JRN-002. Apply the saved choice before the first paint and after Back.
+(() => {
+  const root = document.documentElement
+  const system = window.matchMedia("(prefers-color-scheme: dark)")
+  let choice
 
-  const css = document.createElement("style")
-
-  css.appendChild(
-    document.createTextNode(
-      `* {
-           -webkit-transition: none !important;
-           -moz-transition: none !important;
-           -o-transition: none !important;
-           -ms-transition: none !important;
-           transition: none !important;
-        }`,
-    ),
-  )
-  document.head.appendChild(css)
-
-  if (theme === "dark") {
-    element.classList.add("dark")
-  } else {
-    element.classList.remove("dark")
+  function apply() {
+    const dark = choice ? choice === "dark" : system.matches
+    root.classList.toggle("dark", dark)
+    document.getElementById("theme-switch")?.setAttribute("aria-pressed", String(dark))
   }
 
-  window.getComputedStyle(css).opacity
-  document.head.removeChild(css)
-  localStorage.theme = theme
-}
-
-function preloadTheme() {
-  const theme = (() => {
-    const userTheme = localStorage.theme
-
-    if (userTheme === "light" || userTheme === "dark") {
-      return userTheme
-    } else {
-      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+  function restore() {
+    try {
+      const value = localStorage.getItem("theme")
+      choice = value === "light" || value === "dark" ? value : undefined
+    } catch {
+      // Storage can be denied. Keep the choice for this document.
     }
-  })()
-
-  const element = document.documentElement
-
-  if (theme === "dark") {
-    element.classList.add("dark")
-  } else {
-    element.classList.remove("dark")
+    apply()
   }
 
-  localStorage.theme = theme
-}
-
-window.onload = () => {
-  function initializeThemeButtons() {
-    const headerThemeButton = document.getElementById("header-theme-button")
-    const drawerThemeButton = document.getElementById("drawer-theme-button")
-    headerThemeButton?.addEventListener("click", changeTheme)
-    drawerThemeButton?.addEventListener("click", changeTheme)
-  } 
-  
-  document.addEventListener("astro:after-swap", initializeThemeButtons)
-  initializeThemeButtons()
-}
-
-document.addEventListener("astro:after-swap", preloadTheme)
-
-preloadTheme()
+  restore()
+  system.addEventListener("change", apply)
+  window.addEventListener("pageshow", restore)
+  window.addEventListener("storage", restore)
+  document.addEventListener("DOMContentLoaded", () => {
+    const toggle = document.getElementById("theme-switch")
+    if (!toggle) return
+    apply()
+    toggle.hidden = false
+    toggle.addEventListener("click", () => {
+      choice = root.classList.contains("dark") ? "light" : "dark"
+      apply()
+      try {
+        localStorage.setItem("theme", choice)
+      } catch {
+        // Persistence is optional.
+      }
+    })
+  })
+})()

@@ -1,0 +1,267 @@
+---
+import { formatDate } from "@lib/utils"
+import ProjectRow from "@components/projects/ProjectRow.astro"
+import type { Post } from "@lib/journalPosts"
+import type { Project } from "@lib/projectCatalogue"
+
+// @spec JRN-004
+interface Props {
+  projects: Project[]
+  posts: Pick<Post, "id" | "title" | "headline" | "href" | "summary" | "date" | "tags" | "group">[]
+}
+
+const { projects, posts } = Astro.props
+---
+
+<div class="journal-wrap search-page">
+  <a data-journal-back href="/">← Back to Home</a>
+  <h1>Search</h1>
+  <div id="site-search" role="search" hidden>
+    <label>
+      <svg aria-hidden="true"><use href="/ui.svg#search" /></svg>
+      <input id="site-query" type="search" placeholder="Search projects and articles"
+        aria-label="Search projects and articles" autocomplete="off" />
+    </label>
+    <button type="button" id="clear-search" hidden>Clear</button>
+  </div>
+  <p role="status" id="search-status" class="sr-only"></p>
+  <p id="search-error" class="flex flex-wrap items-center gap-x-2" hidden>
+    Full text is unavailable. You can still search titles, summaries and tags.
+    <button type="button" id="retry-search">Retry</button>
+  </p>
+  <div id="no-matches" hidden>
+    <h2>No matches</h2>
+    <p>Try another word or clear the search.</p>
+    <button type="button" id="reset-search">Clear search</button>
+  </div>
+  <section data-kind="project">
+    <h2>{projects.length} projects</h2>
+    <ul>
+      {projects.map(project => <ProjectRow {project} nested />)}
+    </ul>
+  </section>
+  <section data-kind="article">
+    <h2>{posts.length} articles</h2>
+    <ul>
+      {posts.map(post => (
+        <li data-article={post.id} data-terms={[post.id, post.headline, post.summary, ...post.tags, post.date.toISOString().slice(0, 10)].join(" ")}>
+          <a class="post" href={post.href}>
+            <time datetime={post.date.toISOString()}>{formatDate(post.date)}</time>
+            <div>
+              <strong>{post.title}</strong>
+              <small>{post.group}</small>
+              <span class="passage"></span>
+            </div>
+            <span aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</div>
+
+<script>
+  import { articleIndex, highlightPassage, isHistoryTraversal, matchQuery } from "@lib/journalSearch"
+
+  const field = document.querySelector<HTMLInputElement>("#site-query")!
+  const clear = document.getElementById("clear-search")!
+  const retry = document.getElementById("retry-search")!
+  const status = document.getElementById("search-status")!
+  const error = document.getElementById("search-error")!
+  const empty = document.getElementById("no-matches")!
+  const groups = Array.from(document.querySelectorAll<HTMLElement>("[data-kind]"), section => ({
+    section,
+    heading: section.querySelector("h2")!,
+    rows: Array.from(section.querySelectorAll("li"), li => ({
+      li,
+      metadata: `${li.dataset.terms} ${li.firstElementChild?.textContent}`,
+      passage: li.querySelector<HTMLElement>(".passage"),
+    })),
+  }))
+
+  const ids = Array.from(document.querySelectorAll<HTMLElement>("[data-article]"), li => li.dataset.article!)
+  let returning = false
+  const index = articleIndex(ids, () => {
+    render()
+    restoreResult()
+  })
+
+  // A plain history traversal can restore the scroll offset while the article
+  // rows are still missing. Remember the chosen link relative to the viewport.
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".search-page li a"))
+  for (const [position, link] of links.entries()) {
+    link.addEventListener("click", event => {
+      if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+      if (link.target === "_blank") return
+      const journalSearch = { position, href: link.href, top: link.getBoundingClientRect().top }
+      history.replaceState({ ...history.state, journalSearch }, "")
+    })
+  }
+
+  function restoreResult() {
+    if (!returning || index.phase === "pending") return
+    returning = false
+    requestAnimationFrame(() => {
+      const journalSearch = history.state?.journalSearch
+      if (!journalSearch) return
+      // A project action and a standalone article can share a URL.
+      const link = links[journalSearch.position]
+      if (!link || link.href !== journalSearch.href || !link.getClientRects().length) return
+      if (document.activeElement !== document.body && document.activeElement !== link) return
+      link.focus({ preventScroll: true })
+      scrollBy(0, link.getBoundingClientRect().top - journalSearch.top)
+    })
+  }
+  window.addEventListener("pageshow", event => {
+    returning = isHistoryTraversal(event) && !!history.state?.journalSearch
+    if (returning) restoreResult()
+    else if (!event.persisted && document.activeElement === document.body) field.focus({ preventScroll: true })
+  })
+
+  function render() {
+    const value = field.value.trim()
+    if (value && index.phase === "idle") void index.load()
+    const match = matchQuery(value)
+    const highlight = highlightPassage(value)
+    let total = 0
+    for (const { section, heading, rows } of groups) {
+      let count = 0
+      for (const { li, metadata, passage } of rows) {
+        const excerpt = match(metadata, index.body(li.dataset.article ?? ""))
+        li.hidden = excerpt === null
+        if (excerpt !== null) count++
+        if (passage) passage.replaceChildren(...(excerpt ? highlight(excerpt) : []))
+      }
+      section.hidden = !count
+      const kind = section.dataset.kind
+      heading.textContent = `${count} ${kind}${count === 1 ? "" : "s"}`
+      total += count
+    }
+    clear.hidden = !field.value
+    error.hidden = !value || index.phase !== "failed"
+    empty.hidden = total > 0 || index.phase === "pending" || !error.hidden
+    status.textContent = value && index.phase === "pending" ? "Searching article text…"
+      : !error.hidden ? "Full text unavailable. Showing metadata matches."
+      : `${total} ${total === 1 ? "match" : "matches"}`
+    status.classList.toggle("sr-only", total > 0 || index.phase !== "pending")
+  }
+
+  function update() {
+    returning = false
+    const url = new URL(location.href)
+    if (field.value) url.searchParams.set("q", field.value)
+    else url.searchParams.delete("q")
+    history.replaceState({ ...history.state, journalSearch: null }, "", url)
+    render()
+  }
+
+  function reset() {
+    field.value = ""
+    update()
+    field.focus()
+  }
+
+  field.addEventListener("input", update)
+  clear.addEventListener("click", reset)
+  document.getElementById("reset-search")!.addEventListener("click", reset)
+  retry.addEventListener("click", () => {
+    void index.load()
+    render()
+    field.focus()
+  })
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return
+    event.preventDefault()
+    if (field.value) reset()
+    else document.querySelector<HTMLAnchorElement>("[data-journal-back]")!.click()
+  })
+
+  field.value = new URLSearchParams(location.search).get("q") ?? ""
+  document.getElementById("site-search")!.hidden = false
+  render()
+</script>
+
+<style>
+  .search-page { padding-top: 25px; }
+  .search-page :is(button, [data-journal-back]) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    color: var(--link);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .search-page [hidden] { display: none; }
+  [data-journal-back] { margin-bottom: 17px; }
+  h1 {
+    margin-bottom: 22px;
+    font: 400 clamp(39px, 6.5vw, 68px)/1.04 var(--title);
+    letter-spacing: -.05em;
+  }
+  #site-search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 2px 14px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, var(--quiet) 65%, var(--base));
+    min-height: 48px;
+    background: var(--box);
+    margin-bottom: 13px;
+  }
+  #site-search:focus-within { outline: 2px solid var(--link); outline-offset: 1px; }
+  #site-search label { display: flex; align-items: center; flex: 1; gap: inherit; min-width: 0; cursor: text; }
+  #site-search svg { width: 21px; height: 21px; flex: none; stroke: var(--quiet); }
+  #site-query { outline: none; flex: 1; min-width: 0; min-height: 42px; font-size: 16px; }
+  #site-query::-webkit-search-cancel-button { appearance: none; }
+  #site-query::placeholder { color: var(--quiet); }
+  #clear-search { min-height: 30px; font-weight: 400; }
+  #no-matches, section { padding-top: 20px; }
+  #no-matches h2 { font: 400 28px var(--title); }
+  section h2 {
+    color: var(--quiet);
+    text-transform: uppercase;
+    font: 400 11px/1.4 var(--ui);
+    letter-spacing: .035em;
+  }
+  [data-kind="project"] ul { margin-top: 16px; }
+  [data-kind="article"] { padding-top: 0; }
+  [data-kind="project"][hidden] + section { padding-top: 20px; }
+  li:not([hidden]) ~ li .post { border-top: 1px solid var(--rule); }
+  .post {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr) auto;
+    gap: 17px;
+    padding: 14px 0;
+    align-items: baseline;
+    overflow-wrap: anywhere;
+  }
+  strong { font: 400 clamp(18px, 2.9vw, 24px)/1.17 var(--title); letter-spacing: -.02em; display: block; text-wrap: pretty; }
+  time, small { display: block; font: 14px/1.43 var(--ui); color: var(--quiet); }
+  .post small { margin-top: 5px; }
+  .passage:not(:empty) { display: block; margin-top: 5px; color: var(--body); font-size: 15px; line-height: 1.4; }
+  .passage :global(mark) {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--link) 23%, transparent);
+    border-radius: 2px;
+    padding-inline: 1px;
+  }
+  span[aria-hidden="true"] { color: var(--link); }
+  a:hover strong, [data-journal-back]:hover, button:hover {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  @media (max-width: 580px) {
+    .search-page { padding-top: 10px; }
+    [data-journal-back] { margin-bottom: 10px; }
+    h1 { font-size: 36px; margin-bottom: 13px; }
+    .post { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding-block: 13px; }
+    time { grid-column: 1/-1; font-size: 13px; }
+    .post strong { font-size: 20px; }
+  }
+  @media (max-width: 360px) {
+    #site-search { gap: 7px; padding-inline: 9px; }
+    #site-query::placeholder { font-size: 14px; }
+  }
+</style>
