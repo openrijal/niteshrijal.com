@@ -24,3 +24,6 @@ pnpm-debug.log*
 
 # macOS-specific files
 .DS_Store
+
+# Commit-specific verification reports
+journal-evidence/

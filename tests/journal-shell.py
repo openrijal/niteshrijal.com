@@ -307,6 +307,54 @@ class Search(Journal):
         expect(page.locator(f'main a[href="{BIRTHDAY}"]')).to_be_visible()
 
     # @spec JRN-004
+    def test_edit_while_retry_is_pending(self):
+        page = self.visit("/search/")
+        pending = []
+        page.route("**/blog-index.json", lambda route: pending.append(route))
+        field = page.get_by_role("searchbox")
+        with page.expect_request("**/blog-index.json"):
+            field.fill("Kojagrat")
+        field.fill("llmusage")
+        pending.pop().fulfill(status=503)
+        retry = page.get_by_role("button", name="Retry")
+        expect(retry).to_be_visible()
+        expect(field).to_have_value("llmusage")
+        expect(page.locator(f'li[data-article] a[href="{ESSAY}"]')).to_be_visible()
+        with page.expect_request("**/blog-index.json"):
+            retry.click()
+        field.fill("Kojagrat")
+        pending.pop().fallback()
+        expect(page.locator(f'main a[href="{BIRTHDAY}"] mark').first).to_be_visible()
+        expect(page.locator(f'li[data-article] a[href="{ESSAY}"]')).to_be_hidden()
+        self.assertEqual(parse_qs(urlparse(page.url).query)["q"], ["Kojagrat"])
+
+    # @spec JRN-004
+    def test_edit_cancels_pending_restore_even_after_forward_and_back(self):
+        page = self.visit("/search/?q=Kojagrat")
+        result = page.locator(f'main a[href="{BIRTHDAY}"]')
+        expect(result.locator("mark").first).to_be_visible()
+        result.press("Enter")
+        expect(page).to_have_url(BASE + BIRTHDAY)
+        pending = []
+        page.route("**/blog-index.json", lambda route: pending.append(route))
+        with page.expect_request("**/blog-index.json"):
+            page.go_back()
+        field = page.get_by_role("searchbox")
+        field.fill("Kojagrat Poornima")
+        self.assertIsNone(page.evaluate("history.state.journalSearch"))
+        pending.pop().fallback()
+        expect(result.locator("mark").first).to_be_visible()
+        expect(field).to_be_focused()
+        page.go_forward()
+        expect(page).to_have_url(BASE + BIRTHDAY)
+        with page.expect_request("**/blog-index.json"):
+            page.go_back()
+        pending.pop().fallback()
+        expect(result.locator("mark").first).to_be_visible()
+        expect(field).to_have_value("Kojagrat Poornima")
+        expect(field).to_be_focused()
+
+    # @spec JRN-004
     def test_failed_index_still_searches_then_retries(self):
         page = self.visit("/search/")
         page.route("**/blog-index.json", lambda route: route.fulfill(status=503), times=1)

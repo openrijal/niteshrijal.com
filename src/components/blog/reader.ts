@@ -1,6 +1,25 @@
 // @spec WRITING-004
 const body = document.querySelector<HTMLElement>("[data-reader]")!
 const dialog = document.querySelector<HTMLDialogElement>("#image-dialog")!
+const viewport = dialog.querySelector<HTMLElement>(".zoom")!
+let zoomed: { source: HTMLImageElement, target: HTMLImageElement } | undefined
+
+dialog.addEventListener("close", () => {
+  if (dialog.open) return // A new zoom may already be showing.
+  if (zoomed && !zoomed.target.isConnected && !zoomed.target.complete) {
+    // Withdraw the request for detail while the preview is still showing.
+    zoomed.target.removeAttribute("src")
+    zoomed.target.removeAttribute("srcset")
+  }
+  zoomed = undefined
+  viewport.replaceChildren()
+})
+
+function syncZoom(image: HTMLImageElement) {
+  if (zoomed?.source !== image) return
+  zoomed.target.srcset = image.srcset
+  zoomed.target.classList.toggle("loading-animation", image.classList.contains("loading-animation"))
+}
 
 for (const link of document.querySelectorAll<HTMLAnchorElement>(".article-sections a")) {
   link.addEventListener("click", (event) => {
@@ -59,7 +78,14 @@ function addPlayback(image: HTMLImageElement, label: HTMLElement) {
   const source = new URL(image.src)
   if (source.origin !== location.origin || !/\.gif$/i.test(source.pathname)) return
   if (!image.complete) {
-    image.addEventListener("load", () => addPlayback(image, label), { once: true })
+    image.classList.add("loading-animation")
+    const finish = () => {
+      image.classList.remove("loading-animation")
+      if (image.naturalWidth) addPlayback(image, label)
+      else syncZoom(image)
+    }
+    image.addEventListener("load", finish, { once: true })
+    image.addEventListener("error", finish, { once: true })
     return
   }
   if (!image.naturalWidth) return
@@ -80,6 +106,7 @@ function addPlayback(image: HTMLImageElement, label: HTMLElement) {
     } else {
       image.srcset = original
     }
+    syncZoom(image)
     toggle.textContent = paused ? "Play" : "Pause"
     toggle.setAttribute("aria-label", `${toggle.textContent} animation`)
   }
@@ -92,7 +119,7 @@ function addPlayback(image: HTMLImageElement, label: HTMLElement) {
     display()
   })
   display()
-  label.append(toggle)
+  label.insertBefore(toggle, label.querySelector(".enlarge"))
 }
 
 body.querySelectorAll("p > img:only-child").forEach((image, index) => {
@@ -117,11 +144,31 @@ body.querySelectorAll("p > img:only-child").forEach((image, index) => {
   zoom.addEventListener("click", () => {
     const enlarged = new Image()
     enlarged.alt = image.alt
+    for (const dimension of ["width", "height"]) {
+      const value = image.getAttribute(dimension)
+      if (value) enlarged.setAttribute(dimension, value)
+    }
+    const preview = image.complete && image.naturalWidth && image.srcset && image.hasAttribute("data-astro-image")
+      ? enlarged.cloneNode() as HTMLImageElement
+      : null
+    if (preview) {
+      preview.src = image.currentSrc
+      enlarged.onload = async () => {
+        try {
+          await enlarged.decode()
+        } catch {
+          return // A resize can interrupt decoding and start another load.
+        }
+        enlarged.onload = null
+        // A late response can only replace its own preview.
+        preview.replaceWith(enlarged)
+      }
+    }
     enlarged.sizes = "max(100vw, 920px)"
-    enlarged.srcset = image.srcset
+    zoomed = { source: image, target: enlarged }
+    syncZoom(image)
     enlarged.src = image.src
-    const viewport = dialog.querySelector<HTMLElement>(".zoom")!
-    viewport.replaceChildren(enlarged)
+    viewport.replaceChildren(preview ?? enlarged)
     dialog.querySelector(".caption")!.textContent = caption
     dialog.showModal()
     viewport.scrollTo(0, 0)

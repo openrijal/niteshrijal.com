@@ -84,3 +84,22 @@ test("community links lead to the workshop, engineering articles and dated origi
     assert.doesNotMatch(page, /<(?:img|script|iframe)\b[^>]*src="https?:/)
   }
 })
+
+// @spec specs/journal-projects.md#featured-projects
+test("Home prioritizes the LCP cover and reserves responsive artwork", () => {
+  const home = readFileSync("dist/index.html", "utf8")
+  const images = home.match(/<img\b[^>]+>/g)
+  const covers = images.filter(tag => /hanuman-finds|chandra-and|garuda-and/.test(tag))
+  const priority = images.filter(tag => tag.includes('fetchpriority="high"'))
+  assert.equal(priority.length, 1, "expected one high-priority Home image")
+  assert.match(priority[0], /chandra-and-the-night-lotus/)
+  assert.match(priority[0], /loading="eager"/)
+  assert.ok(covers.length >= 3)
+  for (const tag of covers) {
+    assert.match(tag, /srcset="[^"]+\d+w,\s*[^"]+\d+w/)
+    assert.match(tag, /sizes="/)
+    assert.match(tag, /width="\d+"/)
+    assert.match(tag, /height="\d+"/)
+  }
+  for (const tag of images.filter(tag => !priority.includes(tag))) assert.match(tag, /loading="lazy"/)
+})
