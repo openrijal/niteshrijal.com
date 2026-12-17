@@ -1,10 +1,12 @@
 """Build real content fixtures without touching the working tree or preview."""
 
+import json
 import re
 import shutil
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as XML
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,6 +49,38 @@ def fixture(root, withdrawn):
 
 # @spec JRN-001 JRN-003 JRN-004 JRN-008 WRITING-004
 class Publication(unittest.TestCase):
+    # @spec JRN-004 JRN-005 JRN-008 WRITING-003
+    def test_mixed_publication_and_related_links(self):
+        with tempfile.TemporaryDirectory(prefix="journal-fixture-") as tmp:
+            root = Path(tmp)
+            story = FAMILY_POSTS[-1]
+            fixture(root, (story, CLI))
+            subprocess.run(["pnpm", "exec", "astro", "build", "--silent"], cwd=root, check=True)
+            dist = root / "dist"
+            pages = {str(p.parent.relative_to(dist)): p.read_text() for p in dist.rglob("index.html")}
+            feed = [item.text for item in XML.parse(dist / "rss.xml").findall("./channel/item/link")]
+            sitemap = [loc.text for loc in XML.parse(dist / "sitemap.xml").findall(".//{*}loc")]
+            bodies = [row["href"] for row in json.loads((dist / "blog-index.json").read_text())]
+            self.assertEqual(len(sitemap), len(set(sitemap)))
+            for slug in (story, CLI, MOON, NEW, FAMILY, "projects/specpasa", "projects/crafty-hands"):
+                with self.subTest(slug=slug):
+                    path = f"/{slug}/"
+                    url = "https://niteshrijal.com" + path
+                    public = slug in (MOON, NEW, FAMILY, "projects/specpasa")
+                    self.assertEqual(slug in pages, public)
+                    self.assertEqual(sitemap.count(url), int(public))
+                    self.assertEqual(feed.count(url), int(slug in (MOON, NEW, FAMILY)))
+                    self.assertEqual(bodies.count(path), int(slug in (MOON, NEW)))
+                    if public:
+                        self.assertIn(f'href="{path}"', pages["search"])
+                        self.assertEqual(re.findall(r'rel="canonical" href="([^"]+)"', pages[slug]), [url])
+                    else:
+                        self.assertFalse(any(path in html for html in pages.values()))
+            self.assertIn(f'/{FAMILY_POSTS[0]}/', pages[FAMILY])
+            self.assertNotIn(f'data-article="{story.split("/")[1]}"', pages["search"])
+            self.assertNotIn('data-terms="llmusage ', pages["search"])
+            self.assertIn('data-terms="crafty-hands ', pages["search"])
+
     def test_withdrawn_features_drafts_and_new_writing(self):
         with tempfile.TemporaryDirectory(prefix="journal-fixture-") as tmp:
             root = Path(tmp)

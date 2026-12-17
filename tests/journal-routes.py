@@ -4,6 +4,7 @@ import json
 import re
 import unittest
 import xml.etree.ElementTree as XML
+from fnmatch import fnmatchcase
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlparse
@@ -21,11 +22,17 @@ class Document(HTMLParser):
         self.meta = {}
         self.canonical = []
         self.feeds = []
+        self.articles = []
+        self.projects = []
         self.markup = path.read_text()
         self.feed(self.markup)
 
     def handle_starttag(self, tag, pairs):
         attrs = dict(pairs)
+        if tag == "li" and "data-article" in attrs:
+            self.articles.append(attrs["data-article"])
+        if tag == "li" and "data-group" in attrs:
+            self.projects.append(attrs["data-terms"].split()[0])
         if "id" in attrs:
             self.anchors.add(attrs["id"])
         if re.fullmatch("h[1-6]", tag):
@@ -122,6 +129,30 @@ class Publishing(unittest.TestCase):
                     self.assertNotIn(path, doc.markup)
             else:
                 self.assertIn(path, self.docs["/search/"].links)
+
+    # @spec JRN-004 JRN-005 JRN-008
+    def test_directory_and_related_links(self):
+        search = self.docs["/search/"]
+        published = [path for path, draft in collection_paths() if not draft]
+        self.assertCountEqual(search.articles, [p.removeprefix("/blog/").rstrip("/") for p in published if p.startswith("/blog/")])
+        for path in published + ["/projects/specpasa/"]:
+            if path.startswith("/projects/"):
+                self.assertEqual(search.projects.count(path.removeprefix("/projects/").rstrip("/")), 1)
+        self.assertIn("crafty-hands", search.projects)
+        self.assertNotIn("/projects/crafty-hands/", self.docs)
+        story, project = "/blog/introducing-parents-in-tech/", "/projects/parents-in-tech/"
+        self.assertIn(story, self.docs[project].links)
+        self.assertIn(project, self.docs[story].links)
+
+    # @spec JRN-007 JRN-008
+    def test_host_and_static_work_redirects_terminate(self):
+        rules = [line.split() for line in (DIST / "_redirects").read_text().splitlines()
+                 if line.strip() and not line.lstrip().startswith("#")]
+        for path in ("/work", "/work/", "/career", "/career/"):
+            matches = [rule for rule in rules if fnmatchcase(path, rule[0])]
+            self.assertEqual(matches, [[path, "/career/", "301"]] if path.startswith("/work") else [])
+        self.assertEqual(self.docs["/work/"].canonical, [SITE + "/career/"])
+        self.assertNotRegex(self.docs["/career/"].markup, r'(?i)http-equiv=["\']?refresh')
 
 
 if __name__ == "__main__":
