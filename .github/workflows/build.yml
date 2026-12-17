@@ -43,3 +43,8 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Check Home artwork priority and activation
+        run: |
+          node --test tests/journal-projects.test.mjs
+          bash tests/check-home-art.sh

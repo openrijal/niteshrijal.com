@@ -11,6 +11,12 @@ BASE = os.getenv("JOURNAL_BASE_URL", "http://127.0.0.1:4321").rstrip("/")
 HOME = os.getenv("JOURNAL_FEATURE_ROUTE", "/")
 
 
+def expect_decoded(image):
+    # Firefox can reject decode() before it schedules a newly visible lazy image.
+    expect(image).not_to_have_js_property("naturalWidth", 0)
+    image.evaluate("img => img.decode()")
+
+
 class ProjectJourneys(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -33,6 +39,88 @@ class ProjectJourneys(unittest.TestCase):
         page.set_default_timeout(4000)
         page.goto(BASE + path)
         return page
+
+    # @spec specs/journal-projects.md#featured-projects
+    def test_blocked_module_retains_native_art_and_navigation(self):
+        for block in ("module", "inline"):
+            with self.subTest(block=block):
+                page = self.browser.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+                self.addCleanup(page.close)
+
+                def restrict_scripts(route):
+                    response = route.fetch()
+                    if block == "inline":
+                        headers = {**response.headers, "content-security-policy": "script-src 'self'"}
+                        route.fulfill(response=response, headers=headers)
+                    else:
+                        # Simulate a browser that runs classic scripts but ignores modules.
+                        html = response.text().replace('type="module"', 'type="application/inert"')
+                        route.fulfill(response=response, body=html)
+
+                page.route(BASE + HOME, restrict_scripts)
+                page.goto(BASE + HOME)
+                strip = page.locator(".slides")
+                self.assertTrue(page.evaluate("matchMedia('(scripting: enabled)').matches"))
+                expect(page.locator(".controls")).to_be_hidden()
+                strip.locator("a").first.focus()
+                for project in ("specpasa", "cravecheck", "33koti"):
+                    slide = strip.locator(f'[data-project="{project}"]')
+                    for _ in range(strip.locator("a").count()):
+                        page.keyboard.press("Tab")
+                        if slide.locator("a:focus").count():
+                            break
+                    expect(slide.locator("a:focus")).to_have_count(1)
+                    expect(slide.locator("img:visible").first).to_be_in_viewport(timeout=2000)
+                    for image in slide.locator("img:visible").all():
+                        expect_decoded(image)
+                page.close()
+
+    # @spec specs/journal-projects.md#featured-projects
+    def test_only_active_art_downloads(self):
+        for scheme in ("light", "dark"):
+            with self.subTest(scheme=scheme):
+                page = self.browser.new_page(color_scheme=scheme, viewport={"width": 390, "height": 844})
+                self.addCleanup(page.close)
+                requests = []
+                page.on("request", lambda request: requests.append(request.url))
+                page.goto(BASE + HOME, wait_until="networkidle")
+                self.assertFalse(any(re.search(r"33koti|cravecheck|specpasa-", url) for url in requests),
+                                 f"inactive artwork requested: {requests}")
+                active = page.locator('.slide[aria-hidden=false]')
+                self.assertEqual(active.locator("img").count(), 3)
+                for image in active.locator("img").all():
+                    expect_decoded(image)
+                page.get_by_role("button", name="Show SpecPasa").click()
+                editor = active.locator("img:visible")
+                expect_decoded(editor)
+                self.assertIn(f"specpasa-{scheme}", editor.evaluate("img => img.currentSrc"))
+                other = "dark" if scheme == "light" else "light"
+                self.assertFalse(any(f"specpasa-{other}" in url for url in requests))
+                page.locator("#theme-switch").click()
+                expect_decoded(editor)
+                self.assertIn(f"specpasa-{other}", editor.evaluate("img => img.currentSrc"))
+                page.locator(".pickers button").evaluate_all("p => [4, 3, 0, 4].forEach(i => p[i].click())")
+                expect(active).to_have_attribute("data-project", "33koti")
+                for image in active.locator("img").all():
+                    expect_decoded(image)
+                self.assertEqual(active.locator("img").count(), 2)
+                page.get_by_role("button", name="Show CraveCheck").click()
+                expect_decoded(active.locator("img"))
+                page.close()
+
+    # @spec specs/journal-projects.md#featured-projects
+    def test_native_strip_art_without_scripts(self):
+        page = self.browser.new_page(java_script_enabled=False, viewport={"width": 390, "height": 844})
+        self.addCleanup(page.close)
+        images = []
+        page.on("response", lambda r: images.append(r.url) if r.ok and r.request.resource_type == "image" else None)
+        page.goto(BASE + HOME, wait_until="networkidle")
+        for slide in page.locator(".slide").all():
+            slide.scroll_into_view_if_needed()
+            if slide.get_attribute("data-project") != "llmusage":
+                expect(slide.locator("img:visible").first).to_be_in_viewport()
+        for art in ("chandra-and", "specpasa-light", "cravecheck", "33koti"):
+            self.assertTrue(any(art in url for url in images), art)
 
     # @spec specs/journal-projects.md#featured-projects
     def test_manual_controls_keyboard_focus_and_stable_height(self):
@@ -68,6 +156,10 @@ class ProjectJourneys(unittest.TestCase):
         expect(page).to_have_url(BASE + "/projects/specpasa/")
         page.go_back()
         expect(carousel.get_by_role("heading")).to_have_text("SpecPasa")
+        expect_decoded(carousel.locator("img:visible"))
+        page.reload()
+        expect(carousel.get_by_role("heading")).to_have_text("SpecPasa")
+        expect_decoded(carousel.locator("img:visible"))
 
     def test_touch_swipe_on_artwork_does_not_activate_its_link(self):
         if self.browser.browser_type.name != "chromium":

@@ -16,11 +16,15 @@ Progressive disclosure starts with selected projects for families and builders, 
 
 The manual carousel has titled controls, previous and next buttons, arrow keys, Home, End, and horizontal swipe. Only the selected project is interactive after enhancement. Back restores the project the visitor opened. Reserve space for the largest slide to protect perceived latency. Respect reduced motion and leave vertical scrolling and pinch zoom available.
 
+Home gives the Chandra cover eager, high priority only when Balakatha leads the published slides. Use responsive covers and lazy secondary art. Only hide inactive artwork while waiting for enhancement and after successful selection. At DOMContentLoaded, release the native strip if the module did not run. It retains every project and its artwork when scripts are disabled or blocked.
+
 ## Family and community
 
 The illustrated shelf connects each cover to a real Balakatha story with an age range. The community section connects NOSK to the Git workshop and Parents in Tech to the story factory, the narration workflow, and the founding essay. For information scent, separate actions identify the product, source, and story. The two attributed updates link to dated public posts without embedding third-party scripts.
 
 ## Verification
+
+Run `bash tests/check-home-art.sh` with Java and curl for the HomeArt model (or set `TLA2TOOLS` to a local 1.7.4 jar). TLC checks each witness separately before checking all invariants. The model assumes synchronous selection, one representative product, an optional first project and either theme. Browser journeys check actual requests and decoding.
 
 Run `pnpm build` and `node --test tests/journal-projects*.test.mjs`. Check the home carousel, selected work, filtered and empty catalogue, all detail pages, and the shelf at phone and desktop sizes in both themes. Repeat navigation with scripts disabled and test reduced motion, keyboard focus, swipe, and Back.
 
