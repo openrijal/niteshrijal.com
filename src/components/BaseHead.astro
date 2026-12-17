@@ -1,4 +1,5 @@
 ---
+import theme from "../../public/js/theme.js?raw"
 import { SITE } from "@consts"
 
 interface Props {
@@ -17,8 +18,8 @@ const imageURL = new URL(image, Astro.site)
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <link rel="icon" type="image/png" href="/favicon.png" />
-<link rel="preload" href="/fonts/atkinson-regular.woff" as="font" type="font/woff" crossorigin />
-<link rel="preload" href="/fonts/atkinson-bold.woff" as="font" type="font/woff" crossorigin />
+<link rel="preload" href="/fonts/atkinson-regular.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/fonts/atkinson-bold.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="canonical" href={canonicalURL} />
 <title>{title}</title>
 <meta name="title" content={title} />
@@ -37,4 +38,4 @@ const imageURL = new URL(image, Astro.site)
 <meta name="twitter:image" content={imageURL} />
 <link rel="sitemap" href="/sitemap.xml" />
 <link rel="alternate" type="application/rss+xml" title={SITE.TITLE} href={new URL("/rss.xml", Astro.site)} />
-<script is:inline src="/js/theme.js?v=2"></script>
+<script is:inline data-cfasync="false" set:html={theme}></script>
