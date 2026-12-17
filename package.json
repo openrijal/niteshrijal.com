@@ -6,6 +6,7 @@
     "node": ">=22.23.4"
   },
   "scripts": {
+    "verify:journal": "python3 -B tests/formal/verify.py",
     "dev": "astro dev",
     "dev:network": "astro dev --host",
     "start": "astro dev",
